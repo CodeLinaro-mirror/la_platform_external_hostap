@@ -1116,6 +1116,18 @@ static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 			   "disabled");
 		bss->wps_state = 0;
 	}
+
+    if (bss->wps_state && bss->wpa && bss->wpa_pairwise == WPA_CIPHER_TKIP) {
+        wpa_printf(MSG_INFO, "WPS: TKIP configuration forced WPS to be "
+                "disabled");
+        bss->wps_state = 0;
+    }
+
+    if (bss->wps_state && bss->macaddr_acl > DISABLE_MAC_ACL) {
+        wpa_printf(MSG_INFO, "WPS: ACL configuration forced WPS to be "
+                "disabled");
+        bss->wps_state = 0;
+    }
 #endif /* CONFIG_WPS2 */
 
 	return 0;
@@ -1263,6 +1275,7 @@ struct hostapd_config * hostapd_config_read(const char *fname)
 			bss->macaddr_acl = atoi(pos);
 			if (bss->macaddr_acl != ACCEPT_UNLESS_DENIED &&
 			    bss->macaddr_acl != DENY_UNLESS_ACCEPTED &&
+                    bss->macaddr_acl != DISABLE_MAC_ACL &&
 			    bss->macaddr_acl != USE_EXTERNAL_RADIUS_AUTH) {
 				wpa_printf(MSG_ERROR, "Line %d: unknown "
 					   "macaddr_acl %d",
@@ -1536,6 +1549,17 @@ struct hostapd_config * hostapd_config_read(const char *fname)
 					   line);
 				errors++;
 			}
+        } else if (os_strcmp(buf, "global_max_num_sta") == 0) {
+            bss->max_num_sta = atoi(pos);
+            if (bss->max_num_sta < 0 ||
+                    bss->max_num_sta > MAX_STA_COUNT) {
+                wpa_printf(MSG_ERROR, "Line %d: Invalid "
+                        "max_num_sta=%d; allowed range "
+                        "0..%d", line, bss->max_num_sta,
+                        MAX_STA_COUNT);
+                errors++;
+            }
+            bss->max_num_sta |= 0x80;
 		} else if (os_strcmp(buf, "max_num_sta") == 0) {
 			bss->max_num_sta = atoi(pos);
 			if (bss->max_num_sta < 0 ||
@@ -1732,7 +1756,8 @@ struct hostapd_config * hostapd_config_read(const char *fname)
 					   "hw_mode '%s'", line, pos);
 				errors++;
 			}
-		} else if (os_strcmp(buf, "channel") == 0) {
+        } else if (os_strcmp(buf, "channel") == 0 ||
+                os_strcmp(buf, "channel_num")==0) {
 			conf->channel = atoi(pos);
 		} else if (os_strcmp(buf, "beacon_int") == 0) {
 			int val = atoi(pos);
@@ -2092,7 +2117,42 @@ struct hostapd_config * hostapd_config_read(const char *fname)
 		else
 			bss->ssid.security_policy = SECURITY_PLAINTEXT;
 	}
+    if(bss->ssid.security_policy == SECURITY_WPA_PSK) {
+        char hex[65];
+        if(!bss->ssid.ssid_set) {
+            os_memcpy(bss->ssid.ssid, hex, bss->ssid.ssid_len);
+            bss->ssid.ssid[bss->ssid.ssid_len] = '\0';
+        }
 
+        if((bss->ssid.wpa_psk == NULL) && (bss->ssid.wpa_passphrase == NULL)
+                && bss->wps_state) {
+            bss->ssid.wpa_psk = os_zalloc(sizeof(struct hostapd_wpa_psk));
+            if (bss->ssid.wpa_psk == NULL) {
+                wpa_printf(MSG_ERROR, "memory allocation failed");
+                return NULL;
+            }
+            else if (os_get_random(bss->ssid.wpa_psk->psk, 32) < 0) {
+
+            }
+            wpa_snprintf_hex(hex, sizeof(hex), bss->ssid.wpa_psk->psk, 32);
+            wpa_printf(MSG_ERROR, "WPS:Self-generated PSK:\n%s", hex);
+            bss->ssid.wpa_psk->group = 1;
+
+            f = fopen(fname, "a");
+            if (f == NULL) {
+                wpa_printf(MSG_ERROR, "Could not open configuration file '%s' "
+                        "for writing.", fname);
+                return NULL;
+            }
+
+            fprintf(f, "wpa_psk=");
+            for (i = 0; i < 64; i++)
+                fputc(hex[i], f);
+            fprintf(f, "\n");
+            fclose(f);
+
+        }
+    }
 	if (hostapd_config_check(conf))
 		errors++;
 

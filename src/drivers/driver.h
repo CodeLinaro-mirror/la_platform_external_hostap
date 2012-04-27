@@ -2187,6 +2187,22 @@ struct wpa_driver_ops {
 	int (*p2p_invite)(void *priv, const u8 *peer, int role,
 			  const u8 *bssid, const u8 *ssid, size_t ssid_len,
 			  const u8 *go_dev_addr, int persistent_group);
+
+    /**
+     * hapd_set_hidden_ssid - Set hidden SSID (AP only)
+     * @priv: Private driver interface data
+     * @hid: hidden SSID ( 0 - disable, 1 - enable )
+     * Returns: 0 on success, -1 on failure
+     */
+    int (*hapd_set_hidden_ssid)(void *priv, const u8 hid);
+
+    /**
+     * hapd_set_mac_acl - Set MAC ACL list
+     * @priv: Private driver interface data
+     * Returns: 0 on success, -1 on failure
+     */
+    int (*hapd_set_mac_acl)(void *priv);
+
 };
 
 

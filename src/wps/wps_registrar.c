@@ -1122,7 +1122,7 @@ static int wps_set_ie(struct wps_registrar *reg)
 	    wps_build_uuid_e(probe, reg->wps->uuid) ||
 	    wps_build_device_attrs(&reg->wps->dev, probe) ||
 	    wps_build_probe_config_methods(reg, probe) ||
-	    wps_build_rf_bands(&reg->wps->dev, probe) ||
+            /* wps_build_rf_bands(&reg->wps->dev, probe) || */
 	    wps_build_wfa_ext(probe, 0, auth_macs, count)) {
 		wpabuf_free(beacon);
 		wpabuf_free(probe);
@@ -1438,6 +1438,7 @@ int wps_build_cred(struct wps_data *wps, struct wpabuf *msg)
 	if (wps->wps->wps_state == WPS_STATE_NOT_CONFIGURED && wps->wps->ap &&
 	    !wps->wps->registrar->disable_auto_conf) {
 		u8 r[16];
+        char newssid[32+1];
 		/* Generate a random passphrase */
 		if (random_get_bytes(r, sizeof(r)) < 0)
 			return -1;
@@ -1453,6 +1454,14 @@ int wps_build_cred(struct wps_data *wps, struct wpabuf *msg)
 				      wps->new_psk, wps->new_psk_len);
 		os_memcpy(wps->cred.key, wps->new_psk, wps->new_psk_len);
 		wps->cred.key_len = wps->new_psk_len;
+        sprintf(newssid, "Network-%02x%02x%02x%02x%02x%02x",
+                wps->wps->dev.mac_addr[0], wps->wps->dev.mac_addr[1],
+                wps->wps->dev.mac_addr[2], wps->wps->dev.mac_addr[3],
+                wps->wps->dev.mac_addr[4], wps->wps->dev.mac_addr[5]);
+        wps->wps->ssid_len = strlen(newssid);
+        os_memcpy(wps->wps->ssid, newssid, wps->wps->ssid_len);
+        os_memcpy(wps->cred.ssid, wps->wps->ssid, wps->wps->ssid_len);
+        wps->cred.ssid_len = wps->wps->ssid_len;
 	} else if (wps->use_psk_key && wps->wps->psk_set) {
 		char hex[65];
 		wpa_printf(MSG_DEBUG, "WPS: Use PSK format for Network Key");
@@ -1467,7 +1476,7 @@ int wps_build_cred(struct wps_data *wps, struct wpabuf *msg)
 		char hex[65];
 		/* Generate a random per-device PSK */
 		os_free(wps->new_psk);
-		wps->new_psk_len = 32;
+        wps->new_psk_len = wps->wps->network_key_len;
 		wps->new_psk = os_malloc(wps->new_psk_len);
 		if (wps->new_psk == NULL)
 			return -1;
@@ -2070,7 +2079,9 @@ static int wps_process_auth_type_flags(struct wps_data *wps, const u8 *auth)
 
 	wpa_printf(MSG_DEBUG, "WPS: Enrollee Authentication Type flags 0x%x",
 		   auth_types);
-	wps->auth_type = wps->wps->auth_types & auth_types;
+    /* WAR for JS 2.0.0.275, refer EV56323 */
+    //wps->auth_type = wps->wps->auth_types & auth_types;
+    wps->auth_type = wps->wps->auth_types;
 	if (wps->auth_type == 0) {
 		wpa_printf(MSG_DEBUG, "WPS: No match in supported "
 			   "authentication types (own 0x%x Enrollee 0x%x)",
@@ -2110,7 +2121,8 @@ static int wps_process_encr_type_flags(struct wps_data *wps, const u8 *encr)
 
 	wpa_printf(MSG_DEBUG, "WPS: Enrollee Encryption Type flags 0x%x",
 		   encr_types);
-	wps->encr_type = wps->wps->encr_types & encr_types;
+    //wps->encr_type = wps->wps->encr_types & encr_types;
+    wps->encr_type = wps->wps->encr_types;
 	if (wps->encr_type == 0) {
 		wpa_printf(MSG_DEBUG, "WPS: No match in supported "
 			   "encryption types (own 0x%x Enrollee 0x%x)",

@@ -364,6 +364,19 @@ int hostapd_set_ssid(struct hostapd_data *hapd, const u8 *buf, size_t len)
 	return hapd->driver->hapd_set_ssid(hapd->drv_priv, buf, len);
 }
 
+int hostapd_set_mac_acl(struct hostapd_data *hapd)
+{
+    if (hapd->driver == NULL || hapd->driver->hapd_set_mac_acl == NULL)
+        return 0;
+    return hapd->driver->hapd_set_mac_acl(hapd->drv_priv);
+}
+
+int hostapd_set_hidden_ssid(struct hostapd_data *hapd, const u8 hidden_ssid)
+{
+    if (hapd->driver == NULL || hapd->driver->hapd_set_hidden_ssid == NULL)
+        return 0;
+    return hapd->driver->hapd_set_hidden_ssid(hapd->drv_priv, hidden_ssid);
+}
 
 int hostapd_if_add(struct hostapd_data *hapd, enum wpa_driver_if_type type,
 		   const char *ifname, const u8 *addr, void *bss_ctx,

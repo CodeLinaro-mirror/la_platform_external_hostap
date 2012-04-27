@@ -295,6 +295,9 @@ static int wpa_supplicant_match_privacy(struct wpa_scan_res *bss,
 		privacy = 1;
 #endif /* IEEE8021X_EAPOL */
 
+    if (wpa_key_mgmt_wpa(ssid->key_mgmt))
+        privacy = 1;
+
 	if (bss->caps & IEEE80211_CAP_PRIVACY)
 		return privacy;
 	return !privacy;
@@ -337,6 +340,12 @@ static int wpa_supplicant_ssid_bss_match(struct wpa_supplicant *wpa_s,
 				   "RSN IE");
 			return 1;
 		}
+        if (!(ie.group_cipher & (WPA_CIPHER_WEP40 | WPA_CIPHER_WEP104)) &&
+                ((ssid->key_mgmt & WPA_KEY_MGMT_NONE) &&
+                 (ssid->wep_key_len[ssid->wep_tx_keyidx] > 0))) {
+            wpa_printf(MSG_DEBUG, "   skip - cipher mismatch");
+            return 0;
+        }
 
 		if (!(ie.proto & ssid->proto)) {
 			wpa_printf(MSG_DEBUG, "   skip RSN IE - proto "
@@ -391,6 +400,12 @@ static int wpa_supplicant_ssid_bss_match(struct wpa_supplicant *wpa_s,
 				   "WPA IE");
 			return 1;
 		}
+        if (!(ie.group_cipher & (WPA_CIPHER_WEP40 | WPA_CIPHER_WEP104)) &&
+                ((ssid->key_mgmt & WPA_KEY_MGMT_NONE) &&
+                 (ssid->wep_key_len[ssid->wep_tx_keyidx] > 0))) {
+            wpa_printf(MSG_DEBUG, "   skip - cipher mismatch");
+            return 0;
+        }
 
 		if (!(ie.proto & ssid->proto)) {
 			wpa_printf(MSG_DEBUG, "   skip WPA IE - proto "
@@ -490,13 +505,13 @@ static struct wpa_ssid * wpa_scan_res_match(struct wpa_supplicant *wpa_s,
 		if (e->count > limit) {
 			wpa_printf(MSG_DEBUG, "   skip - blacklisted "
 				   "(count=%d limit=%d)", e->count, limit);
-			return 0;
+            return NULL;
 		}
 	}
 
 	if (ssid_len == 0) {
 		wpa_printf(MSG_DEBUG, "   skip - SSID not known");
-		return 0;
+        return NULL;
 	}
 
 	wpa = wpa_ie_len > 0 || rsn_ie_len > 0;
@@ -585,7 +600,7 @@ static struct wpa_ssid * wpa_scan_res_match(struct wpa_supplicant *wpa_s,
 	}
 
 	/* No matching configuration found */
-	return 0;
+    return NULL;
 }
 
 
@@ -693,7 +708,8 @@ void wpa_supplicant_connect(struct wpa_supplicant *wpa_s,
 	 */
 	if (wpa_s->reassociate ||
 	    (os_memcmp(selected->bssid, wpa_s->bssid, ETH_ALEN) != 0 &&
-	     (wpa_s->wpa_state != WPA_ASSOCIATING ||
+             ((wpa_s->wpa_state != WPA_ASSOCIATING &&
+               wpa_s->wpa_state != WPA_AUTHENTICATING) ||
 	      os_memcmp(selected->bssid, wpa_s->pending_bssid, ETH_ALEN) !=
 	      0))) {
 		if (wpa_supplicant_scard_init(wpa_s, ssid)) {
@@ -731,28 +747,25 @@ wpa_supplicant_pick_new_network(struct wpa_supplicant *wpa_s)
 /* TODO: move the rsn_preauth_scan_result*() to be called from notify.c based
  * on BSS added and BSS changed events */
 static void wpa_supplicant_rsn_preauth_scan_results(
-	struct wpa_supplicant *wpa_s, struct wpa_scan_results *scan_res)
+        struct wpa_supplicant *wpa_s)
 {
-	int i;
+    struct wpa_bss *bss;
 
 	if (rsn_preauth_scan_results(wpa_s->wpa) < 0)
 		return;
 
-	for (i = scan_res->num - 1; i >= 0; i--) {
+    dl_list_for_each(bss, &wpa_s->bss, struct wpa_bss, list) {
 		const u8 *ssid, *rsn;
-		struct wpa_scan_res *r;
 
-		r = scan_res->res[i];
-
-		ssid = wpa_scan_get_ie(r, WLAN_EID_SSID);
+        ssid = wpa_bss_get_ie(bss, WLAN_EID_SSID);
 		if (ssid == NULL)
 			continue;
 
-		rsn = wpa_scan_get_ie(r, WLAN_EID_RSN);
+        rsn = wpa_bss_get_ie(bss, WLAN_EID_RSN);
 		if (rsn == NULL)
 			continue;
 
-		rsn_preauth_scan_result(wpa_s->wpa, r->bssid, ssid, rsn);
+        rsn_preauth_scan_result(wpa_s->wpa, bss->bssid, ssid, rsn);
 	}
 
 }
@@ -916,8 +929,6 @@ static void _wpa_supplicant_event_scan_results(struct wpa_supplicant *wpa_s,
 		return;
 	}
 
-	wpa_supplicant_rsn_preauth_scan_results(wpa_s, scan_res);
-
 	selected = wpa_supplicant_pick_network(wpa_s, scan_res, &ssid);
 
 	if (selected) {
@@ -928,6 +939,7 @@ static void _wpa_supplicant_event_scan_results(struct wpa_supplicant *wpa_s,
 		if (skip)
 			return;
 		wpa_supplicant_connect(wpa_s, selected, ssid);
+        wpa_supplicant_rsn_preauth_scan_results(wpa_s);
 	} else {
 		wpa_scan_results_free(scan_res);
 		wpa_printf(MSG_DEBUG, "No suitable network found");
@@ -935,6 +947,7 @@ static void _wpa_supplicant_event_scan_results(struct wpa_supplicant *wpa_s,
 		if (ssid) {
 			wpa_printf(MSG_DEBUG, "Setup a new network");
 			wpa_supplicant_associate(wpa_s, NULL, ssid);
+            wpa_supplicant_rsn_preauth_scan_results(wpa_s);
 		} else {
 			int timeout_sec = 5;
 			int timeout_usec = 0;

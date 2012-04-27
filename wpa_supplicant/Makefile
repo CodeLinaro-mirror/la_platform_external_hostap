@@ -1325,6 +1325,7 @@ dynamic_eap_methods: $(EAPDYN)
 
 ../src/drivers/build.wpa_supplicant:
 	@if [ -f ../src/drivers/build.hostapd ]; then \
+        $(MAKE) -C ../src/wps clean; \
 		$(MAKE) -C ../src/drivers clean; \
 	fi
 	@touch ../src/drivers/build.wpa_supplicant

@@ -358,23 +358,69 @@ static int hostapd_cli_cmd_sa_query(struct wpa_ctrl *ctrl, int argc,
 
 
 #ifdef CONFIG_WPS
+static int is_valid_pin(char *pin_str)
+{
+    unsigned int pin = 0, cs = 0;
+
+    pin = strtoul(pin_str, NULL, 10);
+    printf("PIN: %08d\n",pin);
+
+    cs += 3 * ((pin / 10000000) % 10);
+    cs += 1 * ((pin / 1000000) % 10);
+    cs += 3 * ((pin / 100000) % 10);
+    cs += 1 * ((pin / 10000) % 10);
+    cs += 3 * ((pin / 1000) % 10);
+    cs += 1 * ((pin / 100) % 10);
+    cs += 3 * ((pin / 10) % 10);
+    cs += 1 * ((pin / 1) % 10);
+
+    return ((cs % 10) == 0);
+}
+
+int process_wps_pin_input(char *pin)
+{
+    int i, j=0;
+
+    for(i=0;i<32;i++) {
+        if(isalnum(pin[i])) {
+            pin[j++]=pin[i];
+        }
+    }
+    pin[j] = '\0';
+    return j;
+}
+
 static int hostapd_cli_cmd_wps_pin(struct wpa_ctrl *ctrl, int argc,
 				   char *argv[])
 {
 	char buf[256];
+    char pin[32], *pin_ptr;
+    int pin_len, i;
+
 	if (argc < 2) {
 		printf("Invalid 'wps_pin' command - at least two arguments, "
 		       "UUID and PIN, are required.\n");
 		return -1;
 	}
-	if (argc > 3)
-		snprintf(buf, sizeof(buf), "WPS_PIN %s %s %s %s",
-			 argv[0], argv[1], argv[2], argv[3]);
-	else if (argc > 2)
-		snprintf(buf, sizeof(buf), "WPS_PIN %s %s %s",
-			 argv[0], argv[1], argv[2]);
-	else
-		snprintf(buf, sizeof(buf), "WPS_PIN %s %s", argv[0], argv[1]);
+
+    memset(pin, 0, sizeof(pin));
+    pin_ptr = pin;
+
+    for(i=1; i<argc; i++)
+    {
+        snprintf(pin_ptr, sizeof(pin), "%s", argv[i]);
+        pin_ptr += strlen(argv[i]);
+    }
+
+    pin_len = process_wps_pin_input(pin);
+
+    if((pin_len == 8) && (!is_valid_pin(pin))) {
+        printf("Invalid PIN\n");
+        return -1;
+    }
+
+    snprintf(buf, sizeof(buf), "WPS_PIN %s %s", argv[0], pin);
+
 	return wpa_ctrl_command(ctrl, buf);
 }
 

@@ -38,6 +38,9 @@
 #include "p2p_hostapd.h"
 
 
+extern int
+ar6000_set_max_num_sta(void *priv, const u8 num_sta);
+
 static int hostapd_flush_old_stations(struct hostapd_data *hapd);
 static int hostapd_setup_encryption(char *iface, struct hostapd_data *hapd);
 
@@ -569,6 +572,14 @@ static int hostapd_setup_bss(struct hostapd_data *hapd, int first)
 		wpa_printf(MSG_ERROR, "Could not set SSID for kernel driver");
 		return -1;
 	}
+    if (hostapd_set_hidden_ssid(hapd, conf->ignore_broadcast_ssid)) {
+        wpa_printf(MSG_ERROR, "Could not set hidden SSID mode");
+        return -1;
+    }
+    if (hostapd_set_mac_acl(hapd)) {
+        wpa_printf(MSG_ERROR, "Could not set mac ACL");
+        return -1;
+    }
 
 	if (wpa_debug_level == MSG_MSGDUMP)
 		conf->radius->msg_dumps = 1;
@@ -769,6 +780,12 @@ int hostapd_setup_interface_complete(struct hostapd_iface *iface, int err)
 	hostapd_tx_queue_params(iface);
 
 	ap_list_init(iface);
+
+    if (ar6000_set_max_num_sta(hapd->drv_priv, hapd->conf->max_num_sta) < 0) {
+        wpa_printf(MSG_ERROR, "%s: Failed to set max sta", __func__);
+        return -1;
+    }
+
 
 	if (hostapd_driver_commit(hapd) < 0) {
 		wpa_printf(MSG_ERROR, "%s: Failed to commit driver "

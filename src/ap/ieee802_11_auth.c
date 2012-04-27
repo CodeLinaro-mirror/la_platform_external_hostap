@@ -223,6 +223,10 @@ int hostapd_allowed_address(struct hostapd_data *hapd, const u8 *addr,
 	if (vlan_id)
 		*vlan_id = 0;
 
+    if ((hapd->conf->macaddr_acl == 0) ||
+            (hapd->conf->macaddr_acl == DISABLE_MAC_ACL))
+        return HOSTAPD_ACL_ACCEPT;
+
 	if (hostapd_maclist_found(hapd->conf->accept_mac,
 				  hapd->conf->num_accept_mac, addr, vlan_id))
 		return HOSTAPD_ACL_ACCEPT;

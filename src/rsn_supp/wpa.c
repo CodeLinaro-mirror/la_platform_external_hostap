@@ -961,11 +961,14 @@ static int wpa_supplicant_validate_ie(struct wpa_sm *sm,
 	     wpa_compare_rsn_ie(wpa_key_mgmt_ft(sm->key_mgmt),
 				sm->ap_rsn_ie, sm->ap_rsn_ie_len,
 				ie->rsn_ie, ie->rsn_ie_len))) {
-		wpa_report_ie_mismatch(sm, "IE in 3/4 msg does not match "
-				       "with IE in Beacon/ProbeResp",
-				       src_addr, ie->wpa_ie, ie->wpa_ie_len,
-				       ie->rsn_ie, ie->rsn_ie_len);
-		return -1;
+        /*
+         * Some APs(Atheros AR5KAP-0096WFA 7.3.0.385) send different
+         * IE in its beacons Skip this error in the 4 way handshake
+         * even if IE in 3/4 msg does not match with previous IE in
+         * Beacon/ProbeResp
+         */
+        wpa_printf(MSG_WARNING, "IE in 3/4 msg does not match "
+                "with IE in Beacon/ProbeResp. Continue for compatibility");
 	}
 
 	if (sm->proto == WPA_PROTO_WPA &&

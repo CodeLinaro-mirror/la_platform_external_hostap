@@ -744,7 +744,7 @@ ifdef CONFIG_DEBUG_FILE
 CFLAGS += -DCONFIG_DEBUG_FILE
 endif
 
-ALL=hostapd hostapd_cli
+ALL=hostapd hostapd_cli hostapd_wps
 
 all: verify_config $(ALL)
 
@@ -774,6 +774,7 @@ install: all
 
 ../src/drivers/build.hostapd:
 	@if [ -f ../src/drivers/build.wpa_supplicant ]; then \
+        $(MAKE) -C ../src/wps clean; \
 		$(MAKE) -C ../src/drivers clean; \
 	fi
 	@touch ../src/drivers/build.hostapd
@@ -790,6 +791,10 @@ OBJS_c += ../src/utils/wpa_debug.o
 endif
 hostapd_cli: $(OBJS_c)
 	$(CC) $(LDFLAGS) -o hostapd_cli $(OBJS_c) $(LIBS_c)
+
+OBJS_w = hostapd_wps.o
+hostapd_wps: $(OBJS_w)
+	$(CC) -o hostapd_wps $(OBJS_w)
 
 NOBJS = nt_password_hash.o ../src/crypto/ms_funcs.o $(SHA1OBJS) ../src/crypto/md5.o
 ifdef NEED_RC4
@@ -826,7 +831,7 @@ hlr_auc_gw: $(HOBJS)
 
 clean:
 	$(MAKE) -C ../src clean
-	rm -f core *~ *.o hostapd hostapd_cli nt_password_hash hlr_auc_gw
+	rm -f core *~ *.o hostapd hostapd_cli hostapd_wps nt_password_hash hlr_auc_gw
 	rm -f *.d
 
 -include $(OBJS:%.o=%.d)

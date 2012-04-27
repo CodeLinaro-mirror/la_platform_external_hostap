@@ -230,6 +230,11 @@ static int str_starts(const char *str, const char *start)
 
 static void wps_reload_config(void *eloop_data, void *user_ctx)
 {
+    pid_t parent = getppid();
+    if(parent > 1) {
+        kill(parent, SIGUSR1);
+    }
+#if 0
 	struct hostapd_iface *iface = eloop_data;
 
 	wpa_printf(MSG_DEBUG, "WPS: Reload configuration data");
@@ -237,6 +242,7 @@ static void wps_reload_config(void *eloop_data, void *user_ctx)
 		wpa_printf(MSG_WARNING, "WPS: Failed to reload the updated "
 			   "configuration");
 	}
+#endif
 }
 
 

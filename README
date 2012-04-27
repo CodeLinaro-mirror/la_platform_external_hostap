@@ -70,3 +70,20 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+=============================================================
+NOTICES
+=============================================================
+This software contains wpa_supplicant and hostapd code (the "wpa_supplicant
+and hostapd Code"), which is available through https://w1.fi/ in its
+original form.  This distribution, which includes wpa_supplicant and
+hostapd Code, is sublicensed to you under the below BSD license. The
+wpa_supplicant and hostapd Code was obtained under a dual the BSD/GPL
+license, and is distributed under a BSD license. If you wish to use or
+obtain the wpa_supplicant and hostapd Code for your own projects under the
+GPL license, you are free to do so with code you obtain directly from the
+https://w1.fi/ website. As indicated by this NOTICES statement, this
+instance of wpa_supplicant and hostapd is subject to the BSD license under
+which you received it.
+
+

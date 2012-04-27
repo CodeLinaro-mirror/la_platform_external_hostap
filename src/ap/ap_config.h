@@ -19,7 +19,7 @@
 #include "ip_addr.h"
 #include "common/wpa_common.h"
 
-#define MAX_STA_COUNT 2007
+#define MAX_STA_COUNT 10
 #define MAX_VLAN_ID 4094
 
 typedef u8 macaddr[ETH_ALEN];
@@ -189,9 +189,10 @@ struct hostapd_bss_config {
 					* frames */
 
 	enum {
-		ACCEPT_UNLESS_DENIED = 0,
-		DENY_UNLESS_ACCEPTED = 1,
-		USE_EXTERNAL_RADIUS_AUTH = 2
+        DISABLE_MAC_ACL = 1,
+        ACCEPT_UNLESS_DENIED = 2,
+        DENY_UNLESS_ACCEPTED = 3,
+        USE_EXTERNAL_RADIUS_AUTH = 4
 	} macaddr_acl;
 	struct mac_acl_entry *accept_mac;
 	int num_accept_mac;

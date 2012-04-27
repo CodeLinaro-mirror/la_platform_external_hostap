@@ -576,6 +576,11 @@ web_process_put_wlan_response(struct upnp_wps_device_sm *sm, char *data,
 		else
 			type = *attr.msg_type;
 		wpa_printf(MSG_DEBUG, "WPS UPnP: Message Type %d", type);
+        if(type == 6){
+            wpabuf_free(msg);
+            return HTTP_OK;
+        }
+
 	} else
 		type = -1;
 	dl_list_for_each(iface, &sm->interfaces,
