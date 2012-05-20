@@ -103,6 +103,7 @@ static const char *commands_help =
 "   interface [ifname]   show interfaces/select interface\n"
 "   level <debug level>  change debug level\n"
 "   license              show full hostapd_cli license\n"
+"   vendorie <set/clr> [ie] set or clear vendor ie\n"
 "   quit                 exit hostapd_cli\n";
 
 static struct wpa_ctrl *ctrl_conn;
@@ -741,6 +742,29 @@ static int hostapd_cli_cmd_get(struct wpa_ctrl *ctrl, int argc, char *argv[])
 	return wpa_ctrl_command(ctrl, cmd);
 }
 
+static int hostapd_cli_cmd_setvendorie(struct wpa_ctrl *ctrl, int argc, char *argv[])
+{
+    char cmd[256];
+    int res;
+
+    printf("argc %d\n", argc);
+    if (argc < 1 || argc > 2) {
+        printf("Invalid VENDORIE command: needs one or two argument (variable "
+                "name)\n");
+        return -1;
+    }
+
+    if(argc == 1)
+        res = os_snprintf(cmd, sizeof(cmd), "VENDORIE %s", argv[0]);
+    else
+        res = os_snprintf(cmd, sizeof(cmd), "VENDORIE %s %s", argv[0], argv[1]);
+
+    if (res < 0 || (size_t) res >= sizeof(cmd) - 1) {
+        printf("Too long VENDORIE command.\n");
+        return -1;
+    }
+    return wpa_ctrl_command(ctrl, cmd);
+}
 
 struct hostapd_cli_cmd {
 	const char *cmd;
@@ -777,6 +801,7 @@ static struct hostapd_cli_cmd hostapd_cli_commands[] = {
 	{ "quit", hostapd_cli_cmd_quit },
 	{ "set", hostapd_cli_cmd_set },
 	{ "get", hostapd_cli_cmd_get },
+    { "vendorie", hostapd_cli_cmd_setvendorie },
 	{ NULL, NULL }
 };
 

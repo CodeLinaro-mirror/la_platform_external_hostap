@@ -753,6 +753,7 @@ endif
 
 ifdef NEED_MILENAGE
 OBJS += ../src/crypto/milenage.o
+LIBS += ../src/crypto/libcrypto.a
 endif
 
 ifdef CONFIG_PKCS12

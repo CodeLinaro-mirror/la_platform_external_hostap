@@ -144,6 +144,35 @@ int hostapd_set_ap_wps_ie(struct hostapd_data *hapd)
 	}
 #endif /* CONFIG_P2P_MANAGER */
 
+    if(hapd->vendor_ie){
+        struct wpabuf *a;
+
+        a = wpabuf_alloc((hapd->vendor_ie ?
+                            wpabuf_len(hapd->vendor_ie) : 0) +
+                        (beacon ? wpabuf_len(beacon) : 0));
+        if (a) {
+            if (beacon)
+                wpabuf_put_buf(a, beacon);
+            if (beacon != hapd->wps_beacon_ie)
+                wpabuf_free(beacon);
+
+            wpabuf_put_buf(a, hapd->vendor_ie);
+            beacon = a;
+        }
+
+        a = wpabuf_alloc((hapd->vendor_ie ?
+                            wpabuf_len(hapd->vendor_ie) : 0) +
+                        (proberesp ? wpabuf_len(proberesp) : 0));
+        if (a) {
+            if (proberesp)
+                wpabuf_put_buf(a, proberesp);
+            if (proberesp != hapd->wps_probe_resp_ie)
+                wpabuf_free(proberesp);
+            wpabuf_put_buf(a, hapd->vendor_ie);
+            proberesp = a;
+        }
+    }
+
 	ret = hapd->driver->set_ap_wps_ie(hapd->drv_priv, beacon, proberesp,
 					  assocresp);
 

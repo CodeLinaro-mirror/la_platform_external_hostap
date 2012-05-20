@@ -752,6 +752,63 @@ static int hostapd_ctrl_iface_get(struct hostapd_data *hapd, char *cmd,
 	return -1;
 }
 
+static int hostapd_ctrl_iface_set_vendorie(struct hostapd_data *hapd, char *cmd)
+{
+    int ie_len = 0;
+    u8 *ie_bin = NULL;
+    char *txt = NULL;
+    int retval = 0;
+
+    if (os_strncmp(cmd, "set ", 4) == 0) {
+
+        txt = cmd+4;
+        ie_len = os_strlen(txt);
+
+        if(ie_len%2 != 0){
+            retval = -1;
+            goto exit;
+        }
+
+        ie_len = ie_len/2;
+        ie_bin = os_malloc(ie_len);
+        if(ie_bin == NULL){
+            retval = -1;
+            goto exit;
+        }
+
+        if(hapd->vendor_ie){
+            wpabuf_free(hapd->vendor_ie);
+        }
+        hapd->vendor_ie = NULL;
+
+        hapd->vendor_ie = wpabuf_alloc(ie_len);
+        if(hapd->vendor_ie == NULL){
+            retval = -1;
+            goto exit;
+        }
+
+        if(hexstr2bin(txt, ie_bin, ie_len) < 0){
+            retval = -1;
+            goto exit;
+        }
+
+        wpabuf_put_data(hapd->vendor_ie, ie_bin, ie_len);
+    }else if (os_strncmp(cmd, "clr", 3) == 0){
+        if(hapd->vendor_ie){
+            wpabuf_free(hapd->vendor_ie);
+        }
+        hapd->vendor_ie = NULL;
+    }else{
+        return -1;
+    }
+
+    hostapd_set_ap_wps_ie(hapd);
+
+exit:
+    if(ie_bin)
+        os_free(ie_bin);
+    return retval;
+}
 
 static void hostapd_ctrl_iface_receive(int sock, void *eloop_ctx,
 				       void *sock_ctx)
@@ -888,6 +945,9 @@ static void hostapd_ctrl_iface_receive(int sock, void *eloop_ctx,
 	} else if (os_strncmp(buf, "GET ", 4) == 0) {
 		reply_len = hostapd_ctrl_iface_get(hapd, buf + 4, reply,
 						   reply_size);
+    } else if (os_strncmp(buf, "VENDORIE ", 9) == 0){
+        if (hostapd_ctrl_iface_set_vendorie(hapd, buf+9))
+            reply_len = -1;
 	} else {
 		os_memcpy(reply, "UNKNOWN COMMAND\n", 16);
 		reply_len = 16;
