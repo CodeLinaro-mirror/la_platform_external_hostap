@@ -219,8 +219,16 @@ int wpas_wfd_init(struct wpa_global *global, struct wpa_supplicant *wpa_s)
 {
 	struct wfd_config wfd;
 
-	if (global->wfd)
+	if (global->wfd) {
+		/*
+		 * For some drivers' concurrent implementation, 1st initial
+		 * interface is STA without P2P context. WFD context will not
+		 * be included for 2nd or later P2P interfaces. Instead, we
+		 * assign WFD context when P2P interfaces created.
+		 */
+		p2p_set_wfd_data(global->p2p, global->wfd);
 		return 0;
+	}
 
 	os_memset(&wfd, 0, sizeof(wfd));
 	wfd.enabled = DEFAULT_WFD_ENABLED;
