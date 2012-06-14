@@ -453,6 +453,7 @@ struct wpa_supplicant {
 	u8 pending_join_dev_addr[ETH_ALEN];
 	int pending_join_wps_method;
 	int p2p_join_scan_count;
+	int auto_pd_scan_retry;
 	int force_long_sd;
 
 	u16 pending_pd_config_methods;
@@ -493,6 +494,7 @@ struct wpa_supplicant {
 	unsigned int p2p_auto_pd:1;
 	unsigned int p2p_persistent_group:1;
 	unsigned int p2p_pd_before_go_neg:1;
+	unsigned int p2p_fallback_to_go_neg:1;
 	int p2p_go_intent;
 	int p2p_connect_freq;
 	struct os_time p2p_auto_started;

@@ -142,5 +142,5 @@ int wpas_p2p_disconnect(struct wpa_supplicant *wpa_s);
 void wpas_p2p_wps_failed(struct wpa_supplicant *wpa_s,
 			 struct wps_event_fail *fail);
 int wpas_p2p_in_progress(struct wpa_supplicant *wpa_s);
-
+int wpas_p2p_scan_no_go_seen(struct wpa_supplicant *wpa_s);
 #endif /* P2P_SUPPLICANT_H */
