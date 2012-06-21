@@ -499,20 +499,10 @@ static int wps_build_sel_reg_config_methods(struct wps_registrar *reg,
 static int wps_build_probe_config_methods(struct wps_registrar *reg,
 					  struct wpabuf *msg)
 {
-	u16 methods;
-	/*
-	 * These are the methods that the AP supports as an Enrollee for adding
-	 * external Registrars.
-	 */
-	methods = reg->wps->config_methods & ~WPS_CONFIG_PUSHBUTTON;
-#ifdef CONFIG_WPS2
-	methods &= ~(WPS_CONFIG_VIRT_PUSHBUTTON |
-		     WPS_CONFIG_PHY_PUSHBUTTON);
-#endif /* CONFIG_WPS2 */
-	wpa_printf(MSG_DEBUG, "WPS:  * Config Methods (%x)", methods);
+    wpa_printf(MSG_DEBUG, "WPS:  * Config Methods (%x)", reg->wps->config_methods);
 	wpabuf_put_be16(msg, ATTR_CONFIG_METHODS);
 	wpabuf_put_be16(msg, 2);
-	wpabuf_put_be16(msg, methods);
+	wpabuf_put_be16(msg, reg->wps->config_methods);
 	return 0;
 }
 
