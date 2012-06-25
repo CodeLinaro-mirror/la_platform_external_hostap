@@ -5738,15 +5738,25 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 				     struct wpa_driver_ap_params *params)
 {
 	struct i802_bss *bss = priv;
-	struct wpa_driver_nl80211_data *drv = bss->drv;
+	struct wpa_driver_nl80211_data *drv = NULL;
 	struct nl_msg *msg;
 	u8 cmd = NL80211_CMD_NEW_BEACON;
 	int ret;
 	int beacon_set;
-	int ifindex = if_nametoindex(bss->ifname);
+	int ifindex = 0;
 	int num_suites;
 	u32 suites[10];
 	u32 ver;
+
+	if ((NULL == bss) ||
+		(NULL == bss->drv) ||
+		(NULL == bss->ifname)) {
+		wpa_printf(MSG_ERROR, "nl80211: Invalid pointer value bss = %p",
+			   bss);
+		return -EINVAL;
+	}
+	drv = bss->drv;
+	ifindex = if_nametoindex(bss->ifname);
 
 	beacon_set = bss->beacon_set;
 
