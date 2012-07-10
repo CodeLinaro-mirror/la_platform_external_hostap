@@ -338,6 +338,23 @@ CONFIG_IEEE8021X_EAPOL=y
 endif
 
 ifdef CONFIG_EAP_SIM
+
+ifdef CONFIG_AR6K_SIM
+OBJS += qcom_wlan_eap.o
+CFLAGS += -DAR6K_SIM
+CFLAGS += -I${WORKSPACE}/common/inc
+CFLAGS += -I${WORKSPACE}/qmi/inc
+CFLAGS += -I${WORKSPACE}/qmi/platform/
+CFLAGS += -I${WORKSPACE}/qmi/src/
+CFLAGS += -I${WORKSPACE}/qmi/services/
+CFLAGS += -I${WORKSPACE}/qmi/core/lib/inc/
+CFLAGS += -I${WORKSPACE}/data/dss/inc
+CFLAGS += -I${WORKSPACE}/data/dss/src
+CFLAGS += -I../wpa_supplicant/
+LIBS += -lqmi -lqcci_legacy -lqmiservices
+CONFIG_IEEE8021X_EAPOL=y
+endif
+
 # EAP-SIM
 ifeq ($(CONFIG_EAP_SIM), dyn)
 CFLAGS += -DEAP_SIM_DYNAMIC
@@ -730,14 +747,22 @@ endif
 ifdef CONFIG_PCSC
 # PC/SC interface for smartcards (USIM, GSM SIM)
 CFLAGS += -DPCSC_FUNCS -I/usr/include/PCSC
+ifeq ($(CONFIG_PCSC), qcom)
+OBJS += ../src/utils/pcsc_funcs_qcom.o
+else
 OBJS += ../src/utils/pcsc_funcs.o
+endif
 # -lpthread may not be needed depending on how pcsc-lite was configured
 ifdef CONFIG_NATIVE_WINDOWS
 #Once MinGW gets support for WinScard, -lwinscard could be used instead of the
 #dynamic symbol loading that is now used in pcsc_funcs.c
 #LIBS += -lwinscard
 else
+ifeq ($(CONFIG_PCSC), qcom)
+LIBS += -lpthread
+else
 LIBS += -lpcsclite -lpthread
+endif
 endif
 endif
 
