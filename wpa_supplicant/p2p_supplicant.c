@@ -2655,9 +2655,9 @@ static void wpas_p2p_scan_res_join(struct wpa_supplicant *wpa_s,
 		wpa_printf(MSG_DEBUG, "P2P: Auto PD with " MACSTR " join=%d",
 			MAC2STR(wpa_s->pending_join_dev_addr), join);
 		if (p2p_prov_disc_req(wpa_s->global->p2p,
-				wpa_s->pending_join_dev_addr,
-				wpa_s->pending_pd_config_methods, join,
-				0) < 0) {
+				      wpa_s->pending_join_dev_addr,
+				      wpa_s->pending_pd_config_methods, 0,
+				      0) < 0) {
 			wpa_s->p2p_auto_pd = 0;
 			wpa_msg(wpa_s, MSG_INFO, P2P_EVENT_PROV_DISC_FAILURE
 				" p2p_dev_addr=" MACSTR " status=N/A",
