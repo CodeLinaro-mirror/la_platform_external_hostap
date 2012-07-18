@@ -240,8 +240,6 @@ void p2p_process_prov_disc_resp(struct p2p_data *p2p, const u8 *sa,
 			"P2P: Ignore Provisioning Discovery Response with "
 			"unexpected Dialog Token %u (expected %u)",
 			msg.dialog_token, dev->dialog_token);
-		p2p_parse_free(&msg);
-		return;
 	}
 
 	/*
