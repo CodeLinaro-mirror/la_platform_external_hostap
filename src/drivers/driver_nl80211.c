@@ -2037,9 +2037,15 @@ static void nl80211_client_probe_event(struct wpa_driver_nl80211_data *drv,
 
 static int process_event(struct nl_msg *msg, void *arg)
 {
+
 	struct wpa_driver_nl80211_data *drv = arg;
 	struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
 	struct nlattr *tb[NL80211_ATTR_MAX + 1];
+#ifdef ANDROID
+#ifdef SEAMLESS_ROAMING
+	struct wpa_supplicant *wpa_s = (struct wpa_supplicant *)(drv->ctx);
+#endif
+#endif
 
 	nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
 		  genlmsg_attrlen(gnlh, 0), NULL);
@@ -2077,7 +2083,7 @@ static int process_event(struct nl_msg *msg, void *arg)
 		wpa_printf(MSG_DEBUG, "nl80211: New scan results available");
 #ifdef ANDROID
 #ifdef SEAMLESS_ROAMING
-		if (drv->flag_roam_scan) {
+		if (wpa_s->en_roaming && drv->flag_roam_scan) {
 			struct wpa_scan_res *bss;
 			struct wpa_supplicant *wpa_s = (struct wpa_supplicant *)(drv->ctx);
 			unsigned int i;
