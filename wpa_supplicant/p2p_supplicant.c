@@ -45,7 +45,7 @@
  */
 #define P2P_MAX_JOIN_SCAN_ATTEMPTS 10
 
-#define P2P_AUTO_PD_SCAN_ATTEMPTS 5
+#define P2P_AUTO_SCAN_ATTEMPTS 5
 
 #ifndef P2P_MAX_CLIENT_IDLE
 /*
@@ -2619,6 +2619,24 @@ static void wpas_p2p_scan_res_join(struct wpa_supplicant *wpa_s,
 	if (wpa_s->p2p_auto_pd) {
 		int join = wpas_p2p_peer_go(wpa_s,
 					wpa_s->pending_join_dev_addr);
+                if (join == 0 &&
+                    wpa_s->auto_scan_retry < P2P_AUTO_SCAN_ATTEMPTS) {
+                        wpa_s->auto_scan_retry++;
+                        bss = wpa_bss_get_bssid(wpa_s,
+                                                wpa_s->pending_join_dev_addr);
+                        if (bss) {
+                                freq = bss->freq;
+                                wpa_printf(MSG_DEBUG, "P2P: Scan retry %d for "
+                                           "the peer " MACSTR " at %d MHz",
+                                           wpa_s->auto_scan_retry,
+                                           MAC2STR(wpa_s->
+                                                   pending_join_dev_addr),
+                                           freq);
+                                wpas_p2p_join_scan_req(wpa_s, freq);
+                                return;
+                        }
+                }
+
 		if (join < 0)
 			join = 0;
 		wpa_s->p2p_auto_pd = 0;
@@ -2641,15 +2659,15 @@ static void wpas_p2p_scan_res_join(struct wpa_supplicant *wpa_s,
 		int join = wpas_p2p_peer_go(wpa_s,
 					wpa_s->pending_join_dev_addr);
 	if (join == 0 &&
-		wpa_s->auto_pd_scan_retry < P2P_AUTO_PD_SCAN_ATTEMPTS) {
-		wpa_s->auto_pd_scan_retry++;
+		wpa_s->auto_scan_retry < P2P_AUTO_SCAN_ATTEMPTS) {
+		wpa_s->auto_scan_retry++;
 		bss = wpa_bss_get_bssid(wpa_s,
 				wpa_s->pending_join_dev_addr);
 		if (bss) {
 			freq = bss->freq;
 			wpa_printf(MSG_DEBUG, "P2P: Scan retry %d for "
 				"the peer " MACSTR " at %d MHz",
-				wpa_s->auto_pd_scan_retry,
+				wpa_s->auto_scan_retry,
 				MAC2STR(wpa_s->pending_join_dev_addr),
 				freq);
 			wpas_p2p_join_scan_req(wpa_s, freq);
@@ -3624,7 +3642,7 @@ int wpas_p2p_prov_disc(struct wpa_supplicant *wpa_s, const u8 *peer_addr,
 		wpa_s->p2p_auto_pd = 1;
 		wpa_s->p2p_auto_join = 0;
 		wpa_s->pending_pd_before_join = 0;
-		wpa_s->auto_pd_scan_retry = 0;
+		wpa_s->auto_scan_retry = 0;
 		wpas_p2p_stop_find(wpa_s);
 		wpa_s->p2p_join_scan_count = 0;
 		os_get_time(&wpa_s->p2p_auto_started);
