@@ -374,7 +374,19 @@ Boolean qcom_wlan_eap_umts_auth(const unsigned char *_rand,
 	qmi_auth_req_ptr->authentication_data.context = UIM_AUTH_CONTEXT_3G_SEC_V01 ;
 
 	/*
-		From supplicant
+		From 3GPP TS 31.102
+
+		-------------------------------------------------------------------------------
+		Byte(s)             Description                 Length
+		-------------------------------------------------------------------------------
+		  1                 Length of RAND (L1)             1
+		  2 to (L1+1)           RAND                        L1
+		(L1+2)              Length of AUTN (L2) (see note)  1
+		(L1+3) to (L1+L2+2)     AUTN            (see note)  L2
+		-------------------------------------------------------------------------------
+		Note: Parameter present if and only if in 3G security context.
+		-------------------------------------------------------------------------------
+
 			data[0] = rand value length
 			data[1-16] =random value
 			data[17] = AUTN value length
@@ -509,9 +521,37 @@ Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, 
 	qmi_auth_req_ptr->session_information.session_type =
 				QMI_UIM_SESSION_TYPE_PRI_GW_PROV;
 	qmi_auth_req_ptr->session_information.aid_len = 0;
-	qmi_auth_req_ptr->authentication_data.context = UIM_AUTH_CONTEXT_RUN_GSM_ALG_V01;
-	qmi_auth_req_ptr->authentication_data.data_len = BUF_LEN;
-	memcpy(qmi_auth_req_ptr->authentication_data.data,_rand,BUF_LEN);
+	/*
+		From 3GPP TS 31.102
+
+		-------------------------------------------------------------------------------
+		Byte(s)             Description                 Length
+		-------------------------------------------------------------------------------
+		  1                 Length of RAND (L1)             1
+		  2 to (L1+1)           RAND                        L1
+		(L1+2)              Length of AUTN (L2) (see note)  1
+		(L1+3) to (L1+L2+2)     AUTN            (see note)  L2
+		-------------------------------------------------------------------------------
+		Note: Parameter present if and only if in 3G security context.
+		-------------------------------------------------------------------------------
+
+	*/
+	if(uim.card_info[uim.card_ready_idx].app_type == 1)
+	{
+		qmi_auth_req_ptr->authentication_data.context = UIM_AUTH_CONTEXT_RUN_GSM_ALG_V01;
+		qmi_auth_req_ptr->authentication_data.data_len = BUF_LEN;
+		memcpy(qmi_auth_req_ptr->authentication_data.data,_rand,BUF_LEN);
+	}
+	else if(uim.card_info[uim.card_ready_idx].app_type == 2)
+	{
+		qmi_auth_req_ptr->authentication_data.context = UIM_AUTH_CONTEXT_GSM_SEC_V01;
+		qmi_auth_req_ptr->authentication_data.data_len = BUF_LEN+1;
+		qmi_auth_req_ptr->authentication_data.data[0]  = BUF_LEN;
+		memcpy(qmi_auth_req_ptr->authentication_data.data+1,_rand,BUF_LEN);
+	}
+	else
+		wpa_printf(MSG_WARNING,"Unsupprted SIM \n");
+
 
 	qmi_err_code = qmi_client_send_msg_sync(uim.qmi_uim_svc_client_ptr,
 					QMI_UIM_AUTHENTICATE_REQ_V01,
@@ -526,12 +566,36 @@ Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, 
 		{
 			length  = qmi_auth_resp_ptr->content_len;
 			data    = qmi_auth_resp_ptr->content;
-			memcpy(sres,data,4);
-			memcpy(kc,data+4,8);
+
+			if(uim.card_info[uim.card_ready_idx].app_type == 1)
+			{
+				memcpy(sres, data, 4);
+				memcpy(kc, data+4, 8);
+			}
+			else if(uim.card_info[uim.card_ready_idx].app_type == 2)
+			{
+				/*
+				   From 3GPP TS 31.102
+
+				   ----------------------------------------------
+				   Byte(s)  Description             Length
+				   ----------------------------------------------
+				   1        Length of SRES (= 4)        1
+				   2 to 5       SRES                    4
+				   6        Length of KC (= 8)          1
+				   7 to 14      KC                      8
+				   ----------------------------------------------
+				 */
+				memcpy(sres, data+1, 4);
+				memcpy(kc, data+6, 8);
+			}
+			else
+				wpa_printf(MSG_WARNING, "Unsupprted SIM \n");
 		}
+
 		else
 		{
-			wpa_printf(MSG_WARNING,"Content is invalid \n");
+			wpa_printf(MSG_WARNING, "Content is invalid Length %d\n", qmi_auth_resp_ptr->content_len);
 			qmi_status =FALSE;
 		}
 
