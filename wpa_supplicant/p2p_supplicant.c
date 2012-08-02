@@ -2183,6 +2183,22 @@ static int wpas_p2p_default_channels(struct wpa_supplicant *wpa_s,
 	if (chan->reg_class[cla].channels)
 		cla++;
 
+	/* Operating class 125 - 5 GHz, channels 149,153,157,161,165 */
+	chan->reg_class[cla].reg_class = 125;
+	chan->reg_class[cla].channels = 0;
+	if (!wpas_p2p_disallowed_freq(wpa_s->global, 5000 + 149 * 5))
+		wpas_p2p_add_chan(&chan->reg_class[cla], 149);
+	if (!wpas_p2p_disallowed_freq(wpa_s->global, 5000 + 153 * 5))
+		wpas_p2p_add_chan(&chan->reg_class[cla], 153);
+	if (!wpas_p2p_disallowed_freq(wpa_s->global, 5000 + 156 * 5))
+		wpas_p2p_add_chan(&chan->reg_class[cla], 157);
+	if (!wpas_p2p_disallowed_freq(wpa_s->global, 5000 + 161 * 5))
+		wpas_p2p_add_chan(&chan->reg_class[cla], 161);
+	if (!wpas_p2p_disallowed_freq(wpa_s->global, 5000 + 165 * 5))
+		wpas_p2p_add_chan(&chan->reg_class[cla], 165);
+	if (chan->reg_class[cla].channels)
+		cla++;
+
 	chan->reg_classes = cla;
 	return 0;
 }
@@ -2253,6 +2269,7 @@ static int wpas_p2p_setup_channels(struct wpa_supplicant *wpa_s,
 #endif
 		{ HOSTAPD_MODE_IEEE80211A, 115, 36, 48, 4, BW20 },
 		{ HOSTAPD_MODE_IEEE80211A, 124, 149, 161, 4, BW20 },
+		{ HOSTAPD_MODE_IEEE80211A, 125, 149, 165, 4, BW20 },
 		{ HOSTAPD_MODE_IEEE80211A, 116, 36, 44, 8, BW40PLUS },
 		{ HOSTAPD_MODE_IEEE80211A, 117, 40, 48, 8, BW40MINUS },
 		{ HOSTAPD_MODE_IEEE80211A, 126, 149, 157, 8, BW40PLUS },
@@ -3376,6 +3393,9 @@ static int wpas_p2p_init_go_params(struct wpa_supplicant *wpa_s,
 			((wpa_s->conf->p2p_oper_reg_class == 124) &&
 			 (wpa_s->conf->p2p_oper_channel >= 149) &&
 			 (wpa_s->conf->p2p_oper_channel <= 161)) ||
+			((wpa_s->conf->p2p_oper_reg_class == 125) &&
+			 (wpa_s->conf->p2p_oper_channel >= 149) &&
+			 (wpa_s->conf->p2p_oper_channel <= 165)) ||
 			((wpa_s->conf->p2p_oper_reg_class == 116) &&
 			 (wpa_s->conf->p2p_oper_channel >= 36) &&
 			 (wpa_s->conf->p2p_oper_channel <= 44)) ||
