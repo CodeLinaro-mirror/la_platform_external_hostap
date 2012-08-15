@@ -288,12 +288,35 @@ static void eap_sim_clear_identities(struct eap_sim_data *data, int id)
 }
 
 
-static int eap_sim_learn_ids(struct eap_sim_data *data,
+static int eap_sim_learn_ids(struct eap_sm *sm, struct eap_sim_data *data,
 			     struct eap_sim_attrs *attr)
 {
+
 	if (attr->next_pseudonym) {
+                const u8 *identity = NULL;
+                size_t identity_len = 0;
+                const u8 *realm = NULL;
+                size_t realm_len = 0;
+
+                wpa_hexdump_ascii(MSG_DEBUG,
+                                  "EAP-SIM: (encr) AT_NEXT_PSEUDONYM",
+                                  attr->next_pseudonym,
+                                  attr->next_pseudonym_len);
+
 		os_free(data->pseudonym);
-		data->pseudonym = os_malloc(attr->next_pseudonym_len);
+                /* Look for the realm of the permanent identity */
+                identity = eap_get_config_identity(sm, &identity_len);
+                if (identity) {
+			wpa_printf(MSG_DEBUG,"@@@ pseudonym realm !!!! %d %s \n",__LINE__,identity);
+                        for (realm = identity, realm_len = identity_len;
+                             realm_len > 0; realm_len--, realm++) {
+                                if (*realm == '@')
+                                        break;
+                        }
+                }
+                data->pseudonym = os_malloc(attr->next_pseudonym_len +
+                                            realm_len);
+
 		if (data->pseudonym == NULL) {
 			wpa_printf(MSG_INFO, "EAP-SIM: (encr) No memory for "
 				   "next pseudonym");
@@ -301,11 +324,12 @@ static int eap_sim_learn_ids(struct eap_sim_data *data,
 		}
 		os_memcpy(data->pseudonym, attr->next_pseudonym,
 			  attr->next_pseudonym_len);
-		data->pseudonym_len = attr->next_pseudonym_len;
-		wpa_hexdump_ascii(MSG_DEBUG,
-				  "EAP-SIM: (encr) AT_NEXT_PSEUDONYM",
-				  data->pseudonym,
-				  data->pseudonym_len);
+                if (realm_len) {
+                        os_memcpy(data->pseudonym + attr->next_pseudonym_len,
+                                  realm, realm_len);
+                }
+		wpa_printf(MSG_DEBUG,"@@@ pseudonym realm !!!! %d %s \n",__LINE__,data->pseudonym);
+                data->pseudonym_len = attr->next_pseudonym_len + realm_len;
 	}
 
 	if (attr->next_reauth_id) {
@@ -314,6 +338,7 @@ static int eap_sim_learn_ids(struct eap_sim_data *data,
 		if (data->reauth_id == NULL) {
 			wpa_printf(MSG_INFO, "EAP-SIM: (encr) No memory for "
 				   "next reauth_id");
+                        data->reauth_id_len = 0;
 			return -1;
 		}
 		os_memcpy(data->reauth_id, attr->next_reauth_id,
@@ -652,8 +677,7 @@ static struct wpabuf * eap_sim_process_challenge(struct eap_sm *sm,
 	/* Old reauthentication and pseudonym identities must not be used
 	 * anymore. In other words, if no new identities are received, full
 	 * authentication will be used on next reauthentication. */
-	eap_sim_clear_identities(data, CLEAR_PSEUDONYM | CLEAR_REAUTH_ID |
-				 CLEAR_EAP_ID);
+	eap_sim_clear_identities(data, CLEAR_REAUTH_ID | CLEAR_EAP_ID);
 
 	if (attr->encr_data) {
 		u8 *decrypted;
@@ -664,7 +688,7 @@ static struct wpabuf * eap_sim_process_challenge(struct eap_sm *sm,
 			return eap_sim_client_error(
 				data, id, EAP_SIM_UNABLE_TO_PROCESS_PACKET);
 		}
-		eap_sim_learn_ids(data, &eattr);
+		eap_sim_learn_ids(sm, data, &eattr);
 		os_free(decrypted);
 	}
 
@@ -862,7 +886,7 @@ static struct wpabuf * eap_sim_process_reauthentication(
 				   data->nonce_s, data->mk, data->msk,
 				   data->emsk);
 	eap_sim_clear_identities(data, CLEAR_REAUTH_ID | CLEAR_EAP_ID);
-	eap_sim_learn_ids(data, &eattr);
+	eap_sim_learn_ids(sm, data, &eattr);
 
 	if (data->result_ind && attr->result_ind)
 		data->use_result_ind = 1;

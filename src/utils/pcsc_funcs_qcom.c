@@ -125,6 +125,32 @@ int scard_get_imsi(struct scard_data *scard, char *imsi, size_t *len)
 }
 
 /**
+ * scard_get_mnc_len - Read length of MNC in the IMSI from SIM/USIM card
+ * @scard: Pointer to private data from scard_init()
+ * Returns: length (>0) on success, -1 if administrative data file cannot be
+ * selected, -2 if administrative data file selection returns invalid result
+ * code, -3 if parsing FSP template file fails (USIM only), -4 if length of
+ * the file is unexpected, -5 if reading file fails, -6 if MNC length is not
+ * in range (i.e. 2 or 3), -7 if MNC length is not available.
+ *
+ */
+int scard_get_mnc_len(struct scard_data *scard)
+{
+        int qmi_ret;
+        char *pos;
+
+        qmi_ret = qcom_wlan_eap_read_mnc();
+        if(-1 == qmi_ret){
+                wpa_printf(MSG_WARNING,"Reading mnc failed \n");
+                return -1;
+        }
+                wpa_printf(MSG_DEBUG,"mnc value read \n");
+
+	return qmi_ret;
+}
+
+
+/**
  * scard_gsm_auth - Run GSM authentication command on SIM card
  * @scard: Pointer to private data from scard_init()
  * @_rand: 16-byte RAND value from HLR/AuC

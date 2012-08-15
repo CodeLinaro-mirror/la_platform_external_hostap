@@ -46,6 +46,7 @@ struct scard_data * scard_init(scard_sim_type sim_type);
 void scard_deinit(struct scard_data *scard);
 
 int scard_set_pin(struct scard_data *scard, const char *pin);
+int scard_get_mnc_len(struct scard_data *scard);
 int scard_get_imsi(struct scard_data *scard, char *imsi, size_t *len);
 int scard_gsm_auth(struct scard_data *scard, const unsigned char *_rand,
 		   unsigned char *sres, unsigned char *kc);

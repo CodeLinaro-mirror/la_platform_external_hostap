@@ -614,6 +614,12 @@ Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, 
 	return qmi_status;
 }
 
+int qcom_wlan_eap_read_mnc()
+{
+	wpa_printf(MSG_WARNING,"mnc value %d \n",card_mnc_len);
+	return card_mnc_len;
+}
+
 Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity,int *identity_len)
 {
 	int length;
