@@ -550,6 +550,10 @@ struct wpa_supplicant {
 	int best_24_freq;
 	int best_5_freq;
 	int best_overall_freq;
+#ifdef PCSC_FUNCS
+        int mnc_len;
+#endif /* PCSC_FUNCS */
+
 };
 
 

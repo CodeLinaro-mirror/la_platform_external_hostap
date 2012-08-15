@@ -260,6 +260,9 @@ int wpa_supplicant_scard_init(struct wpa_supplicant *wpa_s,
 			   "(pcsc-lite)");
 		return -1;
 	}
+
+	wpa_s->mnc_len = scard_get_mnc_len(wpa_s->scard);
+
 	wpa_sm_set_scard_ctx(wpa_s->wpa, wpa_s->scard);
 	eapol_sm_register_scard_ctx(wpa_s->eapol, wpa_s->scard);
 #endif /* IEEE8021X_EAPOL */
