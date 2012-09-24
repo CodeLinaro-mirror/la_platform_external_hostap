@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2012 Code Aurora Forum. All rights reserved
+ * Copyright (c) 2010-2012 The Linux Foundation. All rights reserved
  *
  * Software was previously licensed under BSD license by Qualcomm Atheros, Inc.
  *
@@ -172,6 +172,9 @@ static int ar6003_driver_capa(struct ar6003_driver_data *drv)
 
     drv->capa.flags |= WPA_DRIVER_FLAGS_AP;
     drv->capa.flags |= WPA_DRIVER_FLAGS_SET_KEYS_AFTER_ASSOC_DONE;
+#ifdef CONFIG_HS20
+    drv->capa.flags |= WPA_DRIVER_FLAGS_OFFCHANNEL_TX ;
+#endif /* CONFIG_HS20 */
     drv->capa.max_scan_ssids = 1;
 
     return 0;
@@ -615,6 +618,50 @@ static void ar6003_driver_ap_event_disassoc(struct ar6003_driver_data *drv, u8 a
 
 }
 
+#ifdef CONFIG_HS20
+static int ar6003_driver_event_wireless_hs20(
+        void *ctx, const char *custom)
+{
+	u16 len,cmd;
+	u8 *data;
+
+	const struct ieee80211_mgmt *mgmt;
+	union wpa_event_data event;
+	u16 fc, stype;
+
+
+	cmd = *(u16 *)custom;
+	len = *((u16 *)(custom+2));
+	data = (u8 *)(custom + 4);
+
+	wpa_hexdump(MSG_DEBUG,"Data",data,len);
+
+	mgmt = (const struct ieee80211_mgmt *) data;
+	if (len < 24) {
+		wpa_printf(MSG_DEBUG, "nl80211: Too short action data");
+		return;
+	}
+
+	fc = le_to_host16(mgmt->frame_control);
+	stype = WLAN_FC_GET_STYPE(fc);
+
+	os_memset(&event, 0, sizeof(event));
+
+	if (stype == WLAN_FC_STYPE_ACTION) {
+		event.rx_action.da = mgmt->da;
+		event.rx_action.sa = mgmt->sa;
+		event.rx_action.bssid = mgmt->bssid;
+		event.rx_action.category = mgmt->u.action.category;
+		event.rx_action.data = &mgmt->u.action.category + 1;
+		event.rx_action.len = data + len - event.rx_action.data;
+		wpa_supplicant_event(ctx, EVENT_RX_ACTION, &event);
+	}
+	return 0;
+}
+
+#endif /* CONFIG_HS20*/
+
+
 static void ar6003_driver_event_wireless(struct ar6003_driver_data *drv,
         char *data, int len)
 {
@@ -639,6 +686,7 @@ static void ar6003_driver_event_wireless(struct ar6003_driver_data *drv,
                  iwe->cmd == IWEVCUSTOM ||
                  iwe->cmd == IWEVASSOCREQIE ||
                  iwe->cmd == IWEVASSOCRESPIE ||
+                 iwe->cmd == IWEVGENIE ||
                  iwe->cmd == IWEVPMKIDCAND)) {
             /* WE-19 removed the pointer from struct iw_point */
             char *dpos = (char *) &iwe_buf.u.data.length;
@@ -733,6 +781,14 @@ static void ar6003_driver_event_wireless(struct ar6003_driver_data *drv,
             case IWEVREGISTERED:
                 ar6003_driver_ap_event_assoc(drv, (u8 *) iwe->u.addr.sa_data);
                 break;
+#ifdef CONFIG_HS20
+	    case IWEVGENIE:
+		if (WMI_HS20_RX_EVENTID != *(u16 *)custom)
+			return;
+		wpa_printf(MSG_DEBUG,"ar6003 : Received action \n ");
+		ar6003_driver_event_wireless_hs20(drv->ctx,custom);
+		break;
+#endif /* CONFIG_HS20 */
         }
 
         pos += iwe->len;
@@ -1417,6 +1473,38 @@ static void ar6003_get_scan_custom(struct iw_event *iwe,
         if (hexstr2bin(spos, tmp + res->ie_len, bytes) < 0)
             return;
         res->ie_len += bytes;
+#ifdef CONFIG_HS20
+    } else if (clen > 8 && os_strncmp(custom, "hs20_ie=", 8) == 0) {
+        char *spos;
+        int bytes;
+        spos = custom + 8;
+        bytes = custom + clen - spos;
+        if (bytes & 1 || bytes == 0)
+            return;
+        bytes /= 2;
+        tmp = os_realloc(res->ie, res->ie_len + bytes);
+        if (tmp == NULL)
+            return;
+        res->ie = tmp;
+        if (hexstr2bin(spos, tmp + res->ie_len, bytes) < 0)
+            return;
+        res->ie_len += bytes;
+    } else if (clen > 10 && os_strncmp(custom, "extcap_ie=", 10) == 0) {
+        char *spos;
+        int bytes;
+        spos = custom + 10;
+        bytes = custom + clen - spos;
+        if (bytes & 1 || bytes == 0)
+            return;
+        bytes /= 2;
+        tmp = os_realloc(res->ie, res->ie_len + bytes);
+        if (tmp == NULL)
+            return;
+        res->ie = tmp;
+        if (hexstr2bin(spos, tmp + res->ie_len, bytes) < 0)
+            return;
+        res->ie_len += bytes;
+#endif /* CONFIG_HS20 */
     } else if (clen > 4 && os_strncmp(custom, "tsf=", 4) == 0) {
         char *spos;
         int bytes;
@@ -2634,6 +2722,67 @@ static int ar6003_set_param(void *priv, const char *param)
     return 0;
 }
 
+#ifdef CONFIG_HS20
+static int wpa_driver_ar6003_send_action(void *priv, unsigned int freq,
+					  unsigned int wait_time,
+					  const u8 *dst, const u8 *src,
+					  const u8 *bssid,
+					  const u8 *data, size_t data_len,
+					  int no_cck)
+{
+	struct ar6003_driver_data *drv = priv;
+	int ret = -1;
+	u8 *buf;
+	u16 len=0,frequency=0;
+	struct ieee80211_hdr *hdr;
+
+
+	wpa_printf(MSG_DEBUG, "ar6003: Send Action frame (ifindex=%d, "
+		   "freq=%u MHz wait=%d ms no_cck=%d)",
+		   drv->ifindex, freq, wait_time, no_cck);
+
+	buf = os_zalloc(4 + 2 + 2 + 4 + 24 + data_len);
+	if (buf == NULL)
+		return ret;
+	os_memcpy((buf + 4 + 2 + 2 + 4 + 24), data, data_len);
+
+	((int *)buf)[0] = AR6000_XIOCTL_WMI_SEND_FRAME;
+
+	hdr = (struct ieee80211_hdr *)(buf + 12);
+	hdr->frame_control =
+		IEEE80211_FC(WLAN_FC_TYPE_MGMT, WLAN_FC_STYPE_ACTION);
+	os_memcpy(hdr->addr1, dst, ETH_ALEN);
+	os_memcpy(hdr->addr2, src, ETH_ALEN);
+	os_memcpy(hdr->addr3, bssid, ETH_ALEN);
+
+	data_len += 24;
+	data_len += 8;
+	len = (u16)data_len;
+	os_memcpy(&buf[4],&len,sizeof(u16));
+
+	frequency = (u16)freq;
+	os_memcpy(&buf[6],&frequency,sizeof(u16));
+
+	os_memcpy(&buf[8],&wait_time,sizeof(int));
+
+	wpa_hexdump(MSG_DEBUG,"Action frame to firmware ", buf, (4 + data_len));
+	ret = set80211priv(drv, AR6000_IOCTL_EXTENDED, buf, (4 + data_len));
+	if (-1 == ret ) {
+		wpa_printf(MSG_ERROR, "%s: Failed to send public action frame",__func__);
+		goto fail;
+	}
+fail:
+	os_free(buf);
+	return ret;
+}
+
+
+static void wpa_driver_ar6003_send_action_cancel_wait(void *priv)
+{
+	wpa_printf(MSG_DEBUG,"ar6003 : send_action_cancel_wait\n");
+}
+
+#endif /* CONFIG_HS20 */
 const struct wpa_driver_ops wpa_driver_ar6003_ops = {
     .name               = "ar6003",
     .desc               = "Linux wireless extension for AR6003",
@@ -2657,4 +2806,8 @@ const struct wpa_driver_ops wpa_driver_ar6003_ops = {
     .set_privacy        = ar6003_set_privacy,
     .set_generic_elem   = ar6003_set_opt_ie,
     .set_param          = ar6003_set_param,
+#ifdef CONFIG_HS20
+    .send_action 	= wpa_driver_ar6003_send_action,
+    .send_action_cancel_wait = wpa_driver_ar6003_send_action_cancel_wait,
+#endif /* CONFIG_HS20 */
 };
