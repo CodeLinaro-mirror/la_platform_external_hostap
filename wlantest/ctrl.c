@@ -2,14 +2,8 @@
  * wlantest control interface
  * Copyright (c) 2010, Jouni Malinen <j@w1.fi>
  *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 as
- * published by the Free Software Foundation.
- *
- * Alternatively, this software may be distributed under the terms of BSD
- * license.
- *
- * See README and COPYING for more details.
+ * This software may be distributed under the terms of the BSD license.
+ * See README for more details.
  */
 
 #include "utils/includes.h"
@@ -990,6 +984,15 @@ static void info_print_state(char *buf, size_t len, int state)
 }
 
 
+static void info_print_gtk(char *buf, size_t len, struct wlantest_sta *sta)
+{
+	size_t pos;
+
+	pos = os_snprintf(buf, len, "IDX=%d,GTK=", sta->gtk_idx);
+	wpa_snprintf_hex(buf + pos, len - pos, sta->gtk, sta->gtk_len);
+}
+
+
 static void ctrl_info_sta(struct wlantest *wt, int sock, u8 *cmd, size_t clen)
 {
 	u8 *addr;
@@ -1028,6 +1031,9 @@ static void ctrl_info_sta(struct wlantest *wt, int sock, u8 *cmd, size_t clen)
 		break;
 	case WLANTEST_STA_INFO_STATE:
 		info_print_state(resp, sizeof(resp), sta->state);
+		break;
+	case WLANTEST_STA_INFO_GTK:
+		info_print_gtk(resp, sizeof(resp), sta);
 		break;
 	default:
 		ctrl_send_simple(wt, sock, WLANTEST_CTRL_INVALID_CMD);
@@ -1154,14 +1160,17 @@ static void ctrl_send_(struct wlantest *wt, int sock, u8 *cmd, size_t clen)
 	}
 
 	bss = bss_find(wt, bssid);
-	if (bss == NULL) {
+	if (bss == NULL && prot != WLANTEST_INJECT_UNPROTECTED) {
 		wpa_printf(MSG_INFO, "Unknown BSSID");
 		ctrl_send_simple(wt, sock, WLANTEST_CTRL_FAILURE);
 		return;
 	}
 
-	sta = sta_find(bss, sta_addr);
-	if (sta == NULL) {
+	if (bss)
+		sta = sta_find(bss, sta_addr);
+	else
+		sta = NULL;
+	if (sta == NULL && prot != WLANTEST_INJECT_UNPROTECTED) {
 		wpa_printf(MSG_INFO, "Unknown STA address");
 		ctrl_send_simple(wt, sock, WLANTEST_CTRL_FAILURE);
 		return;

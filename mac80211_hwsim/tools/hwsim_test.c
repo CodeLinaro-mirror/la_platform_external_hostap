@@ -2,14 +2,8 @@
  * hwsim_test - Data connectivity test for mac80211_hwsim
  * Copyright (c) 2009, Atheros Communications
  *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 as
- * published by the Free Software Foundation.
- *
- * Alternatively, this software may be distributed under the terms of BSD
- * license.
- *
- * See README and COPYING for more details.
+ * This software may be distributed under the terms of the BSD license.
+ * See README for more details.
  */
 
 #include <stdlib.h>
@@ -213,9 +207,9 @@ int main(int argc, char *argv[])
 		if (r == 0)
 			break; /* timeout */
 
-		if (FD_SET(s1, &rfds))
+		if (FD_ISSET(s1, &rfds))
 			rx(s1, 1, argv[1], ifindex1, &res);
-		if (FD_SET(s2, &rfds))
+		if (FD_ISSET(s2, &rfds))
 			rx(s2, 2, argv[2], ifindex2, &res);
 
 		if (res.rx_unicast1 && res.rx_broadcast1 &&
