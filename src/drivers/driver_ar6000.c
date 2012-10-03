@@ -33,7 +33,7 @@
 #include <sys/stat.h>
 #include <net/if_arp.h>
 
-#include "wireless_copy.h"
+#include "linux_wext.h"
 #include "common.h"
 #include "eloop.h"
 #include "common/ieee802_11_defs.h"
@@ -622,7 +622,7 @@ ar6000_new_sta(struct ar6000_driver_data *drv, u8 addr[IEEE80211_ADDR_LEN])
     else
         ielen += 2;
 no_ie:
-    drv_event_assoc(hapd, addr, iebuf, ielen);
+    drv_event_assoc(hapd, addr, iebuf, ielen, 0);
 
     if (memcmp(addr, drv->acct_mac, ETH_ALEN) == 0) {
         /* Cached accounting data is not valid anymore. */
@@ -835,7 +835,7 @@ ar6000_wireless_event_init(struct ar6000_driver_data *drv)
 
 static int
 ar6000_send_eapol(void *priv, const u8 *addr, const u8 *data, size_t data_len,
-        int encrypt, const u8 *own_addr)
+        int encrypt, const u8 *own_addr, u32 flags)
 {
     struct ar6000_driver_data *drv = priv;
     unsigned char buf[3000];
