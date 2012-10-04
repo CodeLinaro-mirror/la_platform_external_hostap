@@ -2,14 +2,8 @@
  * wlantest control interface
  * Copyright (c) 2010, Jouni Malinen <j@w1.fi>
  *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 as
- * published by the Free Software Foundation.
- *
- * Alternatively, this software may be distributed under the terms of BSD
- * license.
- *
- * See README and COPYING for more details.
+ * This software may be distributed under the terms of the BSD license.
+ * See README for more details.
  */
 
 #ifndef WLANTEST_CTRL_H
@@ -107,6 +101,10 @@ enum wlantest_sta_counter {
 	WLANTEST_STA_COUNTER_DISASSOC_RX_ASLEEP,
 	WLANTEST_STA_COUNTER_DISASSOC_RX_AWAKE,
 	WLANTEST_STA_COUNTER_PROT_DATA_TX,
+	WLANTEST_STA_COUNTER_DEAUTH_RX_RC6,
+	WLANTEST_STA_COUNTER_DEAUTH_RX_RC7,
+	WLANTEST_STA_COUNTER_DISASSOC_RX_RC6,
+	WLANTEST_STA_COUNTER_DISASSOC_RX_RC7,
 	NUM_WLANTEST_STA_COUNTER
 };
 
@@ -153,6 +151,7 @@ enum wlantest_sta_info {
 	WLANTEST_STA_INFO_KEY_MGMT,
 	WLANTEST_STA_INFO_RSN_CAPAB,
 	WLANTEST_STA_INFO_STATE,
+	WLANTEST_STA_INFO_GTK,
 };
 
 enum wlantest_bss_info {
