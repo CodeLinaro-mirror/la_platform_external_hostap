@@ -745,6 +745,11 @@ struct wpa_driver_ap_params {
 	 * disable_dgaf - Whether group-addressed frames are disabled
 	 */
 	int disable_dgaf;
+
+	/**
+	 * ht_capab - To configure ht capabilities
+	 */
+	u16 ht_capab;
 };
 
 /**

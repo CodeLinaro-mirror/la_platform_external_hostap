@@ -5539,6 +5539,15 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 			    params->ap_max_inactivity);
 	}
 
+	if (params->ht_capab) {
+		struct ieee80211_ht_capabilities ht_capabilities;
+		os_memset(&ht_capabilities, 0,
+		sizeof(struct ieee80211_ht_capabilities));
+		ht_capabilities.ht_capabilities_info = params->ht_capab;
+		NLA_PUT(msg, NL80211_ATTR_HT_CAPABILITY,
+		sizeof(struct ieee80211_ht_capabilities), &ht_capabilities);
+	}
+
 	ret = send_and_recv_msgs(drv, msg, NULL, NULL);
 	if (ret) {
 		wpa_printf(MSG_DEBUG, "nl80211: Beacon set failed: %d (%s)",

@@ -2512,6 +2512,7 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 					   "ht_capab", line);
 				errors++;
 			}
+			conf->ht_enable = 1;
 		} else if (os_strcmp(buf, "require_ht") == 0) {
 			conf->require_ht = atoi(pos);
 #endif /* CONFIG_IEEE80211N */

@@ -722,6 +722,11 @@ void ieee802_11_set_beacon(struct hostapd_data *hapd)
 #ifdef CONFIG_HS20
 	params.disable_dgaf = hapd->conf->disable_dgaf;
 #endif /* CONFIG_HS20 */
+
+	if(hapd->iconf->ht_enable) {
+		params.ht_capab = hapd->iconf->ht_capab;
+	}
+
 	if (hostapd_drv_set_ap(hapd, &params))
 		wpa_printf(MSG_ERROR, "Failed to set beacon parameters");
 	hostapd_free_ap_extra_ies(hapd, beacon, proberesp, assocresp);
