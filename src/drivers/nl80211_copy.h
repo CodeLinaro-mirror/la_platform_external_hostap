@@ -1502,6 +1502,8 @@ enum nl80211_attrs {
 
 	NL80211_ATTR_BG_SCAN_PERIOD,
 
+	NL80211_ATTR_STA_CAP_REQ,
+
 	NL80211_ATTR_WDEV,
 
 	NL80211_ATTR_USER_REG_HINT_TYPE,
@@ -3021,6 +3023,17 @@ enum nl80211_probe_resp_offload_support_attr {
 	NL80211_PROBE_RESP_OFFLOAD_SUPPORT_WPS2 =	1<<1,
 	NL80211_PROBE_RESP_OFFLOAD_SUPPORT_P2P =	1<<2,
 	NL80211_PROBE_RESP_OFFLOAD_SUPPORT_80211U =	1<<3,
+};
+
+/**
+ * enum ap_capab_wmode_options - values for %NL80211_ATTR_AP_CAPA_WMODE.
+ */
+enum nl80211_ap_capab_wmode_options {
+       NL80211_AP_CAP_WMODE_11A = 1<<1,
+       NL80211_AP_CAP_WMODE_11G = 1<<2,
+       NL80211_AP_CAP_WMODE_11AG = 1<<3,
+       NL80211_AP_CAP_WMODE_11BONLY = 1<<4,
+       NL80211_AP_CAP_WMODE_11GONLY = 1<<5,
 };
 
 #endif /* __LINUX_NL80211_H */

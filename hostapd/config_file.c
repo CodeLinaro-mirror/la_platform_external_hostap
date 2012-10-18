@@ -1166,6 +1166,27 @@ static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 		}
 	}
 
+        if (!conf->ap_capab_wmode)
+                conf->ap_capab_wmode = AP_CAP_WMODE_11G;
+
+        if (conf->ap_capab_wmode) {
+                switch (conf->ap_capab_wmode) {
+                case AP_CAP_WMODE_11A:
+                        conf->hw_mode = HOSTAPD_MODE_IEEE80211A;
+                        break;
+                case AP_CAP_WMODE_11BONLY:
+                        conf->hw_mode = HOSTAPD_MODE_IEEE80211B;
+                        break;
+                case AP_CAP_WMODE_NO_ADD_REQ:
+                case AP_CAP_WMODE_11G:
+                case AP_CAP_WMODE_11AG:
+                case AP_CAP_WMODE_11GONLY:
+                        conf->hw_mode = HOSTAPD_MODE_IEEE80211G;
+                        break;
+                }
+        }
+        bss->ap_capab_wmode = conf->ap_capab_wmode;
+
 #ifdef CONFIG_IEEE80211R
 	if (wpa_key_mgmt_ft(bss->wpa_key_mgmt) &&
 	    (bss->nas_identifier == NULL ||
@@ -2322,6 +2343,13 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 					   "hw_mode '%s'", line, pos);
 				errors++;
 			}
+                } else if (os_strcmp(buf, "wmode") == 0) {
+                        conf->ap_capab_wmode = atoi(pos);
+                        if ((conf->ap_capab_wmode < 1) || (conf->ap_capab_wmode > 6))
+                        {
+                                wpa_printf(MSG_DEBUG, "unknown wmode = %d , resetting to 0\n",conf->ap_capab_wmode);
+                                conf->ap_capab_wmode = 0;
+                        }
 		} else if (os_strcmp(buf, "wps_rf_bands") == 0) {
 			if (os_strcmp(pos, "a") == 0)
 				bss->wps_rf_bands = WPS_RF_50GHZ;

@@ -734,6 +734,11 @@ struct wpa_driver_ap_params {
 	 */
 	u8 access_network_type;
 
+        /**
+         * ap_capab_wmode - AP wireless mode
+         */
+        int ap_capab_wmode;
+
 	/**
 	 * ap_max_inactivity - Timeout in seconds to detect STA's inactivity
 	 *
