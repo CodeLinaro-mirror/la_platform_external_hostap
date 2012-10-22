@@ -2763,6 +2763,7 @@ static int wpa_driver_ar6003_send_action(void *priv, unsigned int freq,
 	frequency = (u16)freq;
 	os_memcpy(&buf[6],&frequency,sizeof(u16));
 
+	wait_time = 50;
 	os_memcpy(&buf[8],&wait_time,sizeof(int));
 
 	wpa_hexdump(MSG_DEBUG,"Action frame to firmware ", buf, (4 + data_len));
