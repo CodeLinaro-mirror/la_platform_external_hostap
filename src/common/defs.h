@@ -270,6 +270,18 @@ enum hostapd_hw_mode {
 };
 
 /**
+ * enum ap_capab_wmode_options - Station capability requirement
+ */
+enum ap_capab_wmode_options {
+       AP_CAP_WMODE_NO_ADD_REQ = 0,
+       AP_CAP_WMODE_11A = 0x1,
+       AP_CAP_WMODE_11G = 0x2,
+       AP_CAP_WMODE_11AG = 0x3,
+       AP_CAP_WMODE_11BONLY = 0x4,
+       AP_CAP_WMODE_11GONLY = 0x5,
+};
+
+/**
  * enum wpa_ctrl_req_type - Control interface request types
  */
 enum wpa_ctrl_req_type {

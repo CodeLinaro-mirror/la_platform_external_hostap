@@ -5548,6 +5548,27 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		sizeof(struct ieee80211_ht_capabilities), &ht_capabilities);
 	}
 
+	switch (params->ap_capab_wmode) {
+		case AP_CAP_WMODE_11A:
+			NLA_PUT_U8(msg, NL80211_ATTR_STA_CAP_REQ,
+					NL80211_AP_CAP_WMODE_11A);
+			break;
+		case AP_CAP_WMODE_NO_ADD_REQ:
+		case AP_CAP_WMODE_11G:
+		case AP_CAP_WMODE_11AG:
+			NLA_PUT_U8(msg, NL80211_ATTR_STA_CAP_REQ,
+					NL80211_AP_CAP_WMODE_11G);
+			break;
+		case AP_CAP_WMODE_11BONLY:
+			NLA_PUT_U8(msg, NL80211_ATTR_STA_CAP_REQ,
+					NL80211_AP_CAP_WMODE_11BONLY);
+			break;
+		case AP_CAP_WMODE_11GONLY:
+			NLA_PUT_U8(msg, NL80211_ATTR_STA_CAP_REQ,
+					NL80211_AP_CAP_WMODE_11GONLY);
+			break;
+	}
+
 	ret = send_and_recv_msgs(drv, msg, NULL, NULL);
 	if (ret) {
 		wpa_printf(MSG_DEBUG, "nl80211: Beacon set failed: %d (%s)",
