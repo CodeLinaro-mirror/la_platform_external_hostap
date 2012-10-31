@@ -90,6 +90,8 @@ static int ar6000_sta_deauth(void *priv, const u8 *own_addr, const u8 *addr, int
 
 static int ar6000_key_mgmt(int key_mgmt, int auth_alg);
 
+static int ar6000_get_wmm(struct ar6000_driver_data *drv);
+
 static int
 set80211priv(struct ar6000_driver_data *drv, int op, void *data, int len)
 {
@@ -174,6 +176,7 @@ ar6000_configure_wpa(struct ar6000_driver_data *drv,
         struct wpa_bss_params *params)
 {
     int v;
+    struct hostapd_bss_config *conf = drv->hapd->conf;
 
     switch (params->wpa_group) {
         case WPA_CIPHER_CCMP:
@@ -222,6 +225,9 @@ ar6000_configure_wpa(struct ar6000_driver_data *drv,
         printf("Unable to set pairwise key ciphers to 0x%x\n", v);
         return -1;
     }
+    /* wmmenable */
+    conf->wmm_enabled = ar6000_get_wmm(drv);
+    wpa_printf(MSG_DEBUG,"WMM in hostapd  %d \n",conf->wmm_enabled);
 
     wpa_printf(MSG_DEBUG, "%s: enable WPA=0x%x\n", __func__, params->wpa);
     if (set80211param(drv, IEEE80211_PARAM_WPA, params->wpa)) {
@@ -1187,5 +1193,27 @@ ar6000_set_max_num_sta(void *priv, const u8 num_sta)
     }
 
     return 0;
+}
+static int ar6000_get_wmm(struct ar6000_driver_data *drv)
+{
+    char buf[16];
+    struct ifreq ifr;
+    A_BOOL wmmenabled;
+
+
+    memset(&ifr, 0, sizeof(ifr));
+    memset(buf, 0, sizeof(buf));
+
+    ((int *)buf)[0] = AR6000_XIOCTL_WMI_GET_WMM;
+    os_strlcpy(ifr.ifr_name, drv->iface, sizeof(ifr.ifr_name));
+    ifr.ifr_data = buf;
+    if (ioctl(drv->ioctl_sock, AR6000_IOCTL_EXTENDED, &ifr) < 0) {
+        perror("ioctl[GET_WMM]");
+        return -1;
+    }
+
+    wmmenabled = *(A_BOOL *)buf;
+
+    return wmmenabled;
 }
 
