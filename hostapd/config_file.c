@@ -1868,9 +1868,11 @@ struct hostapd_config * hostapd_config_read(const char *fname)
 					   "queue item", line);
 				errors++;
 			}
+#ifndef CONFIG_DRIVER_AR6000
 		} else if (os_strcmp(buf, "wme_enabled") == 0 ||
 			   os_strcmp(buf, "wmm_enabled") == 0) {
 			bss->wmm_enabled = atoi(pos);
+#endif /* CONFIG_DRIVER_AR6000 */
 		} else if (os_strcmp(buf, "uapsd_advertisement_enabled") == 0) {
 			bss->wmm_uapsd = atoi(pos);
 		} else if (os_strncmp(buf, "wme_ac_", 7) == 0 ||
