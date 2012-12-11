@@ -2756,7 +2756,6 @@ static int wpa_driver_ar6003_send_action(void *priv, unsigned int freq,
 	os_memcpy(hdr->addr3, bssid, ETH_ALEN);
 
 	data_len += 24;
-	data_len += 8;
 	len = (u16)data_len;
 	os_memcpy(&buf[4],&len,sizeof(u16));
 
@@ -2766,8 +2765,8 @@ static int wpa_driver_ar6003_send_action(void *priv, unsigned int freq,
 	wait_time = 50;
 	os_memcpy(&buf[8],&wait_time,sizeof(int));
 
-	wpa_hexdump(MSG_DEBUG,"Action frame to firmware ", buf, (4 + data_len));
-	ret = set80211priv(drv, AR6000_IOCTL_EXTENDED, buf, (4 + data_len));
+	wpa_hexdump(MSG_DEBUG,"Action frame to firmware ", buf, (12 + data_len));
+	ret = set80211priv(drv, AR6000_IOCTL_EXTENDED, buf, (12 + data_len));
 	if (-1 == ret ) {
 		wpa_printf(MSG_ERROR, "%s: Failed to send public action frame",__func__);
 		goto fail;
