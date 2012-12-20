@@ -244,6 +244,46 @@ int random_pool_ready(void)
 		return 1;
 	}
 
+        fd = open("/dev/urandom", O_RDONLY | O_NONBLOCK);
+
+        if (fd < 0) {
+#ifndef CONFIG_NO_STDOUT_DEBUG
+            int error = errno;
+            perror("open(/dev/urandom)");
+            wpa_printf(MSG_ERROR, "random: Cannot open /dev/urandom: %s",
+                    strerror(error));
+#endif /* CONFIG_NO_STDOUT_DEBUG */
+            return -1;
+        }
+
+        res = read(fd, dummy_key + dummy_key_avail,
+                sizeof(dummy_key) - dummy_key_avail);
+        if (res < 0) {
+            wpa_printf(MSG_ERROR, "random: Cannot read from /dev/urandom: "
+                    "%s", strerror(errno));
+            res = 0;
+        }
+        wpa_printf(MSG_DEBUG, "random: Got %u/%u bytes from "
+                "/dev/urandom", (unsigned) res,
+                (unsigned) (sizeof(dummy_key) - dummy_key_avail));
+        dummy_key_avail += res;
+        close(fd);
+
+        if (dummy_key_avail == sizeof(dummy_key))
+            return 1;
+
+        wpa_printf(MSG_INFO, "random: Only %u/%u bytes of strong "
+                "random data available from /dev/urandom",
+                (unsigned) dummy_key_avail, (unsigned) sizeof(dummy_key));
+
+        if (own_pool_ready >= MIN_READY_MARK ||
+                total_collected + 10 * own_pool_ready > MIN_COLLECT_ENTROPY) {
+            wpa_printf(MSG_INFO, "random: Allow operation to proceed "
+                    "based on internal entropy");
+            return 1;
+
+        }
+
 	wpa_printf(MSG_INFO, "random: Not enough entropy pool available for "
 		   "secure operations");
 	return 0;
