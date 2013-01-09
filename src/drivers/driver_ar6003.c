@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2012 Code Aurora Forum. All rights reserved
+ * Copyright (c) 2010-2012 The Linux Foundation. All rights reserved
  *
  * Software was previously licensed under BSD license by Qualcomm Atheros, Inc.
  *
@@ -12,7 +12,7 @@
  * copyright notice, this list of conditions and the following
  * disclaimer in the documentation and/or other materials provided
  * with the distribution.
- * Neither the name of Code Aurora Forum, Inc. nor the names of its
+ * Neither the name of The Linux Foundation nor the names of its
  * contributors may be used to endorse or promote products derived from this
  * software without specific prior written permission.
  *
