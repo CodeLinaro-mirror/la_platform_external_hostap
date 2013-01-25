@@ -446,6 +446,20 @@ int hostapd_set_hidden_ssid(struct hostapd_data *hapd, const u8 hidden_ssid)
     return hapd->driver->hapd_set_hidden_ssid(hapd->drv_priv, hidden_ssid);
 }
 
+int hostapd_set_hw_mode(struct hostapd_data *hapd, int hw_mode)
+{
+    if (hapd->driver == NULL || hapd->driver->hapd_set_hw_mode == NULL)
+        return 0;
+    return hapd->driver->hapd_set_hw_mode(hapd->drv_priv, hw_mode);
+}
+
+int hostapd_set_intra_bss(struct hostapd_data *hapd, int ap_isolate)
+{
+    if (hapd->driver == NULL || hapd->driver->hapd_set_intra_bss == NULL)
+        return 0;
+    return hapd->driver->hapd_set_intra_bss(hapd->drv_priv, ap_isolate);
+}
+
 int hostapd_if_add(struct hostapd_data *hapd, enum wpa_driver_if_type type,
 		   const char *ifname, const u8 *addr, void *bss_ctx,
 		   void **drv_priv, char *force_ifname, u8 *if_addr,

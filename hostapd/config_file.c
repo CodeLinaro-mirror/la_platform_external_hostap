@@ -3062,6 +3062,10 @@ struct hostapd_config * hostapd_config_read(const char *fname)
 		return NULL;
 	}
 
+	/* set the hw_mode default to 11g mode, if this param is not
+	   present or commented in the hostapd.conf file. */
+	conf->hw_mode = NUM_HOSTAPD_MODES;
+
 	/* set default driver based on configuration */
 	conf->driver = wpa_drivers[0];
 	if (conf->driver == NULL) {
