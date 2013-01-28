@@ -2630,6 +2630,20 @@ struct wpa_driver_ops {
 	 * avoid frequency conflict in single channel concurrency.
 	 */
 	int (*switch_channel)(void *priv, unsigned int freq);
+	/*
+	 * Setting the hardware mode
+	 * @priv: Private driver interface data
+	 * @hw_mode: Hardware mode to set
+	 * Returns: 0 on success, -1 on failure
+	 */
+	int (*hapd_set_hw_mode)(void *priv, int hw_mode);
+	/*
+	 * Setting intra bss mode
+	 * @priv: Private driver interface data
+	 * @ap_isolate: ap_isolate from configuration
+	 * Returns: 0 on success, -1 on failure
+	 */
+	int (*hapd_set_intra_bss)(void *priv, int ap_isolate);
 };
 
 
