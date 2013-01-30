@@ -888,6 +888,22 @@ int hostapd_setup_interface_complete(struct hostapd_iface *iface, int err)
 	}
 
 	wpa_printf(MSG_DEBUG, "Completing interface initialization");
+
+	if(hapd->conf->isolate) {
+		if(hostapd_set_intra_bss(hapd->drv_priv,!hapd->conf->isolate) < 0)
+		{
+		     wpa_printf(MSG_ERROR, "%s: Failed to set ap_isolate", __func__);
+		     return -1;
+		}
+	}
+
+	if(NUM_HOSTAPD_MODES != hapd->iconf->hw_mode){
+		if(hostapd_set_hw_mode(hapd->drv_priv,hapd->iconf->hw_mode)  < 0)
+		{
+		   perror ("hostapd_set_hw_mode() is failed");
+		}
+	}
+
 	if (hapd->iconf->channel) {
 		iface->freq = hostapd_hw_get_freq(hapd, hapd->iconf->channel);
 		wpa_printf(MSG_DEBUG, "Mode: %s  Channel: %d  "

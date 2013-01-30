@@ -92,6 +92,9 @@ static int ar6000_key_mgmt(int key_mgmt, int auth_alg);
 
 static int ar6000_get_wmm(struct ar6000_driver_data *drv);
 
+int ar6000_set_hw_mode(void *priv, int hw_mode);
+int ar6000_driver_set_intra_bss(void *priv, int ap_isolate);
+
 static int
 set80211priv(struct ar6000_driver_data *drv, int op, void *data, int len)
 {
@@ -1153,6 +1156,8 @@ const struct wpa_driver_ops wpa_driver_ar6000_ops = {
     .set_ap_wps_ie = ar6000_set_ap_wps_ie,
     .hapd_set_hidden_ssid   = ar6000_set_hidden_ssid,
     .hapd_set_mac_acl   = ar6000_set_mac_acl,
+    .hapd_set_hw_mode   = ar6000_set_hw_mode,
+    .hapd_set_intra_bss = ar6000_driver_set_intra_bss,
 };
 
 static int ar6000_key_mgmt(int key_mgmt, int auth_alg)
@@ -1215,5 +1220,64 @@ static int ar6000_get_wmm(struct ar6000_driver_data *drv)
     wmmenabled = *(A_BOOL *)buf;
 
     return wmmenabled;
+}
+
+int ar6000_set_hw_mode(void *priv, int hw_mode)
+{
+    struct ar6000_driver_data *drv = (struct ar6000_driver_data *)priv;
+    char buf[16] = {0};
+    struct ifreq ifr;
+    WMI_CHANNEL_PARAMS_CMD *chParamCmd = (WMI_CHANNEL_PARAMS_CMD *)buf;
+    WMI_PHY_MODE phy_mode = WMI_11G_MODE;
+
+    memset(&ifr, 0, sizeof(ifr));
+
+    switch (hw_mode)
+    {
+        case HOSTAPD_MODE_IEEE80211A:
+            phy_mode = WMI_11A_MODE;
+			break;
+        case HOSTAPD_MODE_IEEE80211B:
+            phy_mode = WMI_11B_MODE;
+			break;
+        case HOSTAPD_MODE_IEEE80211G:
+        default:
+            /*invalid mode, set to defult to BG*/
+            phy_mode = WMI_11G_MODE;
+            break;
+    }
+
+    chParamCmd->phyMode   = phy_mode;
+
+    os_strlcpy(ifr.ifr_name, drv->iface, sizeof(ifr.ifr_name));
+    ifr.ifr_data = buf;
+    if (ioctl(drv->ioctl_sock, AR6000_IOCTL_WMI_SET_CHANNELPARAMS, &ifr) < 0) {
+        perror("ioctl[Set_Hw_Mode]");
+        return -1;
+    }
+    return 0;
+}
+
+
+int ar6000_driver_set_intra_bss(void *priv, int ap_isolate)
+{
+    char buf[16];
+    struct ifreq ifr;
+    struct ar6000_driver_data *drv = (struct ar6000_driver_data *)priv;
+    A_UINT8 *intra = (A_UINT8 *)(buf + 4);
+
+    memset(&ifr, 0, sizeof(ifr));
+    *intra = ap_isolate;
+    *intra &= 0xF;
+
+    ((int *)buf)[0] = AR6000_XIOCTL_AP_CTRL_BSS_COMM;
+    os_strlcpy(ifr.ifr_name, drv->iface, sizeof(ifr.ifr_name));
+    ifr.ifr_data = buf;
+    if (ioctl(drv->ioctl_sock, AR6000_IOCTL_EXTENDED, &ifr) < 0) {
+        perror("ioctl[SET_ISOLATE_AP]");
+        return -1;
+    }
+    return 0;
+
 }
 
