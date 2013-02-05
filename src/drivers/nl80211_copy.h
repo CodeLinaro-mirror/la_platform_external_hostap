@@ -169,7 +169,8 @@
  *	%NL80211_ATTR_HIDDEN_SSID, %NL80211_ATTR_CIPHERS_PAIRWISE,
  *	%NL80211_ATTR_CIPHER_GROUP, %NL80211_ATTR_WPA_VERSIONS,
  *	%NL80211_ATTR_AKM_SUITES, %NL80211_ATTR_PRIVACY,
- *	%NL80211_ATTR_AUTH_TYPE and %NL80211_ATTR_INACTIVITY_TIMEOUT.
+ *     %NL80211_ATTR_AUTH_TYPE, %NL80211_ATTR_INACTIVITY_TIMEOUT
+ *     and %NL80211_ATTR_MAC_ACL.
  *	The channel to use can be set on the interface or be given using the
  *	%NL80211_ATTR_WIPHY_FREQ and %NL80211_ATTR_WIPHY_CHANNEL_TYPE attrs.
  * @NL80211_CMD_NEW_BEACON: old alias for %NL80211_CMD_START_AP
@@ -565,6 +566,16 @@
  *	%NL80211_ATTR_IFINDEX is now on %NL80211_ATTR_WIPHY_FREQ with
  *	%NL80211_ATTR_WIPHY_CHANNEL_TYPE.
  *
+ * @NL80211_CMD_SET_MAC_ACL: sets a list of mac addresses for access control.
+ *     This is to be used with the drivers advertising the support of mac
+ *     address based access control. The list of mac addresses defined by
+ *     %NL80211_ATTR_MAC_ADDRS would replace any existing acl list in driver
+ *     for a particular acl policy specified by %NL80211_ATTR_ACL_POLICY.
+ *     When the passed list of mac address is empty for a particular acl
+ *     policy, driver has to clear corresponding acl list. This command is
+ *     used in AP/P2P GO mode. Driver has to make sure it's acl lists are
+ *     cleared during %NL80211_CMD_START_AP and NL80211_CMD_STOP_AP.
+ *
  * @NL80211_CMD_MAX: highest used command number
  * @__NL80211_CMD_AFTER_LAST: internal use
  */
@@ -704,9 +715,11 @@ enum nl80211_commands {
 
 	NL80211_CMD_UNEXPECTED_4ADDR_FRAME,
 
-	NL80211_CMD_SET_NOACK_MAP,
+	NL80211_CMD_SET_NOACK_MAP, /* just to maintain ABI with CH_SWITCH_NOTIFY */
 
 	NL80211_CMD_CH_SWITCH_NOTIFY,
+
+	NL80211_CMD_SET_MAC_ACL,
 
 	/* add new commands above here */
 
@@ -1245,6 +1258,15 @@ enum nl80211_commands {
  * @NL80211_ATTR_BG_SCAN_PERIOD: Background scan period in seconds
  *      or 0 to disable background scan.
  *
+ * @NL80211_ATTR_MAC_ACL: u8 attribute to enable or disable mac address
+ *     based access control in driver, needs to be used with the drivers
+ *     which advertise this support.
+ *
+ * @NL80211_ATTR_MAC_ADDRS: Nested attribute with mac addresses used for ACL.
+ *
+ * @NL80211_ATTR_ACL_POLICY: policy of access control,
+ *     see &enum nl80211_acl_policy_attr.
+ *
  * @NL80211_ATTR_USER_REG_HINT_TYPE: type of regulatory hint passed from
  *	userspace. If unset it is assumed the hint comes directly from
  *	a user. If set code could specify exactly what type of source
@@ -1503,6 +1525,14 @@ enum nl80211_attrs {
 	NL80211_ATTR_BG_SCAN_PERIOD,
 
 	NL80211_ATTR_STA_CAP_REQ,
+
+	NL80211_ATTR_ACS,
+
+	NL80211_ATTR_MAC_ACL,
+
+	NL80211_ATTR_MAC_ADDRS,
+
+	NL80211_ATTR_ACL_POLICY,
 
 	NL80211_ATTR_WDEV,
 
@@ -3002,6 +3032,7 @@ enum nl80211_feature_flags {
 	NL80211_FEATURE_HT_IBSS		= 1 << 1,
 	NL80211_FEATURE_INACTIVITY_TIMER = 1 << 2,
 	NL80211_FEATURE_CELL_BASE_REG_HINTS = 1 << 3,
+	NL80211_FEATURE_MAC_ACL          = 1 << 4,
 };
 
 /**
@@ -3036,4 +3067,16 @@ enum nl80211_ap_capab_wmode_options {
        NL80211_AP_CAP_WMODE_11GONLY = 1<<5,
 };
 
+/**
+ * enum nl80211_acl_policy_attr - The access control policy which needs to be
+ *     applied on an acl list set by %NL80211_CMD_SET_MAC_ACL. To be used
+ *     with %NL80211_ATTR_ACL_POLICY.
+ *
+ * @NL80211_ACL_POLICY_ACCEPT: Allow the station to authenticate.
+ * @NL80211_ACL_POLICY_DENY: Block the station from authentication
+ */
+enum nl80211_acl_policy_attr {
+       NL80211_ACL_POLICY_ACCEPT,
+       NL80211_ACL_POLICY_DENY,
+};
 #endif /* __LINUX_NL80211_H */

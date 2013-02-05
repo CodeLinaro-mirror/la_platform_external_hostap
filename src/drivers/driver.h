@@ -747,6 +747,13 @@ struct wpa_driver_ap_params {
 	int ap_max_inactivity;
 
 	/**
+        * acl_enable - Enable/disable Mac address based ACL
+        *
+        * Used by drivers which advertise this capability.
+        */
+	int mac_acl_enable;
+
+	/**
 	 * disable_dgaf - Whether group-addressed frames are disabled
 	 */
 	int disable_dgaf;
@@ -844,6 +851,8 @@ struct wpa_driver_capa {
 #define WPA_DRIVER_FLAGS_INACTIVITY_TIMER		0x00800000
 /* Driver expects user space implementation of MLME in AP mode */
 #define WPA_DRIVER_FLAGS_AP_MLME			0x01000000
+/* Driver supports mac addr acl in AP mode */
+#define WPA_DRIVER_FLAGS_MAC_ACL                        0x02000000
 	unsigned int flags;
 
 	int max_scan_ssids;
@@ -913,6 +922,16 @@ struct hostapd_freq_params {
 	int sec_channel_offset; /* 0 = HT40 disabled, -1 = HT40 enabled,
 				 * secondary channel below primary, 1 = HT40
 				 * enabled, secondary channel above primary */
+};
+
+struct mac_address {
+       u8 addr[ETH_ALEN];
+};
+
+struct hostapd_acl_params {
+       u8 acl_policy;
+       u8 num_mac_acl;
+       struct mac_address mac_acl[0];
 };
 
 enum wpa_driver_if_type {
@@ -1554,6 +1573,17 @@ struct wpa_driver_ops {
 	 * Returns: 0 on success, -1 on failure
 	 */
 	int (*set_ap)(void *priv, struct wpa_driver_ap_params *params);
+
+       /**
+        * set_acl - Set acl list in AP mode
+        * @priv: Private driver interface data
+        * @params: Parameters to configure acl
+        * Returns: 0 on success, -1 on failure
+        *
+        * This is used only for the drivers which have the support of
+        * doing mac address acl.
+        */
+	int (*set_acl)(void *priv, struct hostapd_acl_params *params);
 
 	/**
 	 * hapd_init - Initialize driver interface (hostapd only)

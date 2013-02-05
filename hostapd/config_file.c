@@ -1805,6 +1805,9 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 					   "macaddr_acl %d",
 					   line, bss->macaddr_acl);
 			}
+			if (bss->macaddr_acl != USE_EXTERNAL_RADIUS_AUTH)
+				bss->mac_acl_enable = 1;
+
 		} else if (os_strcmp(buf, "accept_mac_file") == 0) {
 			if (hostapd_config_read_maclist(pos, &bss->accept_mac,
 							&bss->num_accept_mac))
