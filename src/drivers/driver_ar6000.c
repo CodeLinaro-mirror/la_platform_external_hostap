@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2012 Code Aurora Forum. All rights reserved
+ * Copyright (c) 2010-2013  The Linux Foundation. All rights reserved
  *
  * Software was previously licensed under BSD license by Qualcomm Atheros, Inc.
  *
