@@ -717,7 +717,8 @@ int hostapd_select_hw_mode(struct hostapd_iface *iface)
 			ok = 0;
 		}
 	}
-	if (iface->conf->channel == 0) {
+	if (iface->conf->channel == 0	&&
+            iface->conf->auto_chan_select == 0) {
 		/* TODO: could request a scan of neighboring BSSes and select
 		 * the channel automatically */
 		wpa_printf(MSG_ERROR, "Channel not configured "
