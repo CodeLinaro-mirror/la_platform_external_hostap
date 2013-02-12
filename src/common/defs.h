@@ -281,6 +281,13 @@ enum ap_capab_wmode_options {
        AP_CAP_WMODE_11GONLY = 0x5,
 };
 
+enum hostapd_acs_type {
+	HOSTAPD_AP_ACS_NORMAL = 1,
+	HOSTAPD_AP_ACS_DISABLE_CH11,
+	HOSTAPD_AP_ACS_INCLUDE_CH13,
+	NUM_HOSTAPD_AP_ACS_TYPES
+};
+
 /**
  * enum wpa_ctrl_req_type - Control interface request types
  */

@@ -729,6 +729,8 @@ void ieee802_11_set_beacon(struct hostapd_data *hapd)
 		params.ht_capab = hapd->iconf->ht_capab;
 	}
 
+	params.auto_chan_select = hapd->iconf->auto_chan_select;
+
 	if (hostapd_drv_set_ap(hapd, &params))
 		wpa_printf(MSG_ERROR, "Failed to set beacon parameters");
 	hostapd_free_ap_extra_ies(hapd, beacon, proberesp, assocresp);

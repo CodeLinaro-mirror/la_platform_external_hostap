@@ -5621,6 +5621,10 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	if (drv->capa.flags & WPA_DRIVER_FLAGS_MAC_ACL)
 		NLA_PUT_U8(msg, NL80211_ATTR_MAC_ACL, params->mac_acl_enable);
 
+	if (params->auto_chan_select) {
+		NLA_PUT_U8(msg, NL80211_ATTR_ACS, params->auto_chan_select);
+	}
+
 	ret = send_and_recv_msgs(drv, msg, NULL, NULL);
 	if (ret) {
 		wpa_printf(MSG_DEBUG, "nl80211: Beacon set failed: %d (%s)",

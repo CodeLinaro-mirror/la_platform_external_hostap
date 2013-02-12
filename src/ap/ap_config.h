@@ -510,6 +510,7 @@ struct hostapd_config {
 	u8 vht_oper_centr_freq_seg0_idx;
 	u8 ht_enable;
 	int ap_capab_wmode;
+	int auto_chan_select;
 };
 
 

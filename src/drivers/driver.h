@@ -762,6 +762,7 @@ struct wpa_driver_ap_params {
 	 * ht_capab - To configure ht capabilities
 	 */
 	u16 ht_capab;
+	u8 auto_chan_select;
 };
 
 /**

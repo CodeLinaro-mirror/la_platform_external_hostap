@@ -2393,6 +2393,30 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 					   line, bss->dtim_period);
 				errors++;
 			}
+		} else if (os_strcmp(buf, "auto_chan_select") == 0) {
+			int val = atoi(pos);
+			if ( val >= HOSTAPD_AP_ACS_NORMAL &&
+				    val < NUM_HOSTAPD_AP_ACS_TYPES) {
+				conf->auto_chan_select = val;
+
+				if (conf->channel == 0) {
+					wpa_printf(MSG_INFO,
+						  "Automatic channel "
+						  "selection is enabled");
+				} else {
+
+					wpa_printf(MSG_INFO,
+                                              "Automatic channel "
+                                              "selection is enabled. Override "
+                                              "frequency configuration");
+					conf->channel=0;
+				}
+			} else {
+				wpa_printf(MSG_ERROR, "Line %d: invalid "
+                                           "auto_chan_select %d (expected "
+                                           "1..3)", line, val);
+                                errors++;
+			}
 		} else if (os_strcmp(buf, "rts_threshold") == 0) {
 			conf->rts_threshold = atoi(pos);
 			if (conf->rts_threshold < 0 ||
