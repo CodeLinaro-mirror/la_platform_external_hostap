@@ -230,6 +230,7 @@ struct hostapd_bss_config {
         DENY_UNLESS_ACCEPTED = 3,
         USE_EXTERNAL_RADIUS_AUTH = 4
 	} macaddr_acl;
+	int mac_acl_enable; /* Enale/disable mac acl in driver */
 	struct mac_acl_entry *accept_mac;
 	int num_accept_mac;
 	struct mac_acl_entry *deny_mac;

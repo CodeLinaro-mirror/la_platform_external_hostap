@@ -2578,6 +2578,9 @@ broken_combination:
 
 		if (flags & NL80211_FEATURE_INACTIVITY_TIMER)
 			capa->flags |= WPA_DRIVER_FLAGS_INACTIVITY_TIMER;
+
+		if (flags & NL80211_FEATURE_MAC_ACL)
+			capa->flags |= WPA_DRIVER_FLAGS_MAC_ACL;
 	}
 
 	if (tb[NL80211_ATTR_PROBE_RESP_OFFLOAD]) {
@@ -5395,6 +5398,52 @@ static int nl80211_set_bss(struct i802_bss *bss, int cts, int preamble,
 	return -ENOBUFS;
 }
 
+static int wpa_driver_nl80211_set_acl(void *priv,
+                                     struct hostapd_acl_params *params)
+{
+	struct i802_bss *bss = priv;
+	struct wpa_driver_nl80211_data *drv = bss->drv;
+       struct nl_msg *msg, *acl = NULL;
+       u8 cmd = NL80211_CMD_SET_MAC_ACL;
+       int i, ret = 0;
+
+       if (!(drv->capa.flags & WPA_DRIVER_FLAGS_MAC_ACL))
+		return -ENOTSUP;
+
+       msg = nlmsg_alloc();
+       if (!msg)
+               return -ENOMEM;
+       wpa_printf(MSG_DEBUG, "nl80211: Set acl, %s",
+                  params->acl_policy ? "Accept acl" : "Deny acl");
+
+       nl80211_cmd(drv, msg, 0, cmd);
+
+       NLA_PUT_U32(msg, NL80211_ATTR_IFINDEX, drv->ifindex);
+
+       acl = nlmsg_alloc();
+       if (!acl) {
+               nlmsg_free(msg);
+               return -ENOMEM;
+	}
+
+	for (i = 0; i < params->num_mac_acl; i++)
+                NLA_PUT(acl, i + 1, ETH_ALEN, params->mac_acl[i].addr);
+
+       nla_put_nested(msg, NL80211_ATTR_MAC_ADDRS, acl);
+
+       NLA_PUT_U8(msg, NL80211_ATTR_ACL_POLICY, params->acl_policy ?
+                  NL80211_ACL_POLICY_ACCEPT : NL80211_ACL_POLICY_DENY);
+
+       ret = send_and_recv_msgs(drv, msg, NULL, NULL);
+
+       msg = NULL;
+
+nla_put_failure:
+       nlmsg_free(acl);
+       nlmsg_free(msg);
+
+       return ret;
+}
 
 static int wpa_driver_nl80211_set_ap(void *priv,
 				     struct wpa_driver_ap_params *params)
@@ -5568,6 +5617,9 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 					NL80211_AP_CAP_WMODE_11GONLY);
 			break;
 	}
+
+	if (drv->capa.flags & WPA_DRIVER_FLAGS_MAC_ACL)
+		NLA_PUT_U8(msg, NL80211_ATTR_MAC_ACL, params->mac_acl_enable);
 
 	ret = send_and_recv_msgs(drv, msg, NULL, NULL);
 	if (ret) {
@@ -9177,6 +9229,7 @@ const struct wpa_driver_ops wpa_driver_nl80211_ops = {
 	.set_operstate = wpa_driver_nl80211_set_operstate,
 	.set_supp_port = wpa_driver_nl80211_set_supp_port,
 	.set_country = wpa_driver_nl80211_set_country,
+	.set_acl = wpa_driver_nl80211_set_acl,
 	.set_ap = wpa_driver_nl80211_set_ap,
 	.if_add = wpa_driver_nl80211_if_add,
 	.if_remove = wpa_driver_nl80211_if_remove,
