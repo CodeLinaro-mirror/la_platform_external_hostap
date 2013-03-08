@@ -58,7 +58,7 @@ void hostapd_config_defaults_bss(struct hostapd_bss_config *bss)
 	bss->wpa_group = WPA_CIPHER_TKIP;
 	bss->rsn_pairwise = 0;
 
-	bss->max_num_sta = MAX_STA_COUNT;
+	bss->max_num_sta = -1;
 
 	bss->dtim_period = 2;
 

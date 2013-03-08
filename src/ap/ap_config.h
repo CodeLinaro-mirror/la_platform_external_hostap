@@ -15,7 +15,6 @@
 #include "common/ieee802_11_common.h"
 #include "wps/wps.h"
 
-#define MAX_STA_COUNT 10
 #define MAX_VLAN_ID 4094
 
 typedef u8 macaddr[ETH_ALEN];
