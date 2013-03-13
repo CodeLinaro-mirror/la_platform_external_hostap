@@ -88,6 +88,7 @@ typedef struct
 /* Global variable with the card status */
 static uim_struct_type   uim;
 static qmi_idl_service_object_type qp_uim_service_object;
+static int qmi_handle, card_mnc_len;
 
 int qcom_wlan_eap_verify_pin(const char *pin)
 {
@@ -620,40 +621,46 @@ int qcom_wlan_eap_read_mnc()
 	return card_mnc_len;
 }
 
-Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity,int *identity_len)
+Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity, int *identity_len)
 {
-	int length;
-	unsigned char                      *data;
-	int                                 src  = 0, dst  = 0,i;
-	Boolean                             qmi_status = TRUE;
-	qmi_client_error_type               qmi_err_code      = 0;
-	uim_read_transparent_req_msg_v01   *qmi_read_trans_req_ptr = NULL;
-	uim_read_transparent_resp_msg_v01  *qmi_read_trans_resp_ptr = NULL;
+	unsigned char *data, *imsi = NULL;
+	int src  = 0, dst  = 0, i, length, imsi_len = 0;
+	Boolean qmi_status = TRUE;
+	qmi_client_error_type qmi_err_code = 0;
+	uim_read_transparent_req_msg_v01 *qmi_read_trans_req_ptr = NULL;
+	uim_read_transparent_resp_msg_v01 *qmi_read_trans_resp_ptr = NULL;
 
-	qmi_read_trans_req_ptr = (uim_read_transparent_req_msg_v01 *)
-					malloc(sizeof(uim_read_transparent_req_msg_v01));
-	if (qmi_read_trans_req_ptr == NULL) {
-		wpa_printf(MSG_WARNING,
-			"Couldn't allocate memory for qmi_read_trans_req_ptr !\n");
+	if (identity == NULL) {
+		wpa_printf(MSG_ERROR, "IMSI/identity pointer is NULL!");
 		return FALSE;
 	}
-	qmi_read_trans_resp_ptr = (uim_read_transparent_resp_msg_v01 *)
-					malloc(sizeof(uim_read_transparent_resp_msg_v01));
-	if (qmi_read_trans_resp_ptr == NULL) {
-		wpa_printf(MSG_WARNING,
-			"Couldn't allocate memory for qmi_read_trans_resp_ptr !\n");
 
-		if (qmi_read_trans_req_ptr) {
-			free(qmi_read_trans_req_ptr);
-			qmi_read_trans_req_ptr = NULL;
-		}
+	qmi_read_trans_req_ptr = (uim_read_transparent_req_msg_v01 *)
+				 malloc(sizeof(uim_read_transparent_req_msg_v01));
+
+	if (qmi_read_trans_req_ptr == NULL) {
+		wpa_printf(MSG_WARNING,
+			   "Couldn't allocate memory for qmi_read_trans_req_ptr!");
 		return FALSE;
+	}
+
+	qmi_read_trans_resp_ptr = (uim_read_transparent_resp_msg_v01 *)
+				  malloc(sizeof(uim_read_transparent_resp_msg_v01));
+
+	if (qmi_read_trans_resp_ptr == NULL) {
+
+		wpa_printf(MSG_WARNING,
+			   "Couldn't allocate memory for qmi_read_trans_resp_ptr!");
+
+		qmi_status = FALSE;
+		goto fail_imsi_read;
+
 	}
 
 	memset(qmi_read_trans_resp_ptr, 0,
-			sizeof(uim_read_transparent_resp_msg_v01));
+	       sizeof(uim_read_transparent_resp_msg_v01));
 	memset(qmi_read_trans_req_ptr, 0,
-			sizeof(uim_read_transparent_req_msg_v01));
+	       sizeof(uim_read_transparent_req_msg_v01));
 
 	qmi_read_trans_req_ptr->read_transparent.length = 0;
 	qmi_read_trans_req_ptr->read_transparent.offset = 0;
@@ -663,30 +670,24 @@ Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity,int *identity_len)
 				QMI_UIM_SESSION_TYPE_PRI_GW_PROV;
 	qmi_read_trans_req_ptr->session_information.aid_len = 0;
 
-	if ((uim.card_info[uim.card_ready_idx].app_type ==
-		UIM_APP_TYPE_USIM_V01)) {
+	if (uim.card_info[uim.card_ready_idx].app_type ==
+	    UIM_APP_TYPE_USIM_V01) {
 		qmi_read_trans_req_ptr->file_id.path[0] = 0x00;
 		qmi_read_trans_req_ptr->file_id.path[1] = 0x3F;
 		qmi_read_trans_req_ptr->file_id.path[2] = 0xFF;
 		qmi_read_trans_req_ptr->file_id.path[3] = 0x7F;
-	} else /* For SIM*/
-	if ((uim.card_info[uim.card_ready_idx].app_type ==
-		UIM_APP_TYPE_SIM_V01)) {
-		qmi_read_trans_req_ptr->file_id.path[0] = 0x00;
-		qmi_read_trans_req_ptr->file_id.path[1] = 0x3F;
-		qmi_read_trans_req_ptr->file_id.path[2] = 0x20;
-		qmi_read_trans_req_ptr->file_id.path[3] = 0x7F;
-	}
+	} else
+		if ((uim.card_info[uim.card_ready_idx].app_type ==
+					UIM_APP_TYPE_SIM_V01)) {
+			qmi_read_trans_req_ptr->file_id.path[0] = 0x00;
+			qmi_read_trans_req_ptr->file_id.path[1] = 0x3F;
+			qmi_read_trans_req_ptr->file_id.path[2] = 0x20;
+			qmi_read_trans_req_ptr->file_id.path[3] = 0x7F;
+		}
 	else {
-		if (qmi_read_trans_req_ptr) {
-			free(qmi_read_trans_req_ptr);
-			qmi_read_trans_req_ptr = NULL;
-		}
-		if (qmi_read_trans_resp_ptr) {
-			free(qmi_read_trans_resp_ptr);
-			qmi_read_trans_resp_ptr = NULL;
-		}
-		return FALSE;
+		wpa_printf(MSG_ERROR, "Invalid app_type to read IMSI!");
+		qmi_status = FALSE;
+		goto fail_imsi_read;
 	}
 
 	qmi_err_code = qmi_client_send_msg_sync(uim.qmi_uim_svc_client_ptr,
@@ -697,43 +698,64 @@ Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity,int *identity_len)
 					sizeof(*qmi_read_trans_resp_ptr),
 					WPA_UIM_QMI_DEFAULT_TIMEOUT);
 
-	if (QMI_NO_ERR == qmi_err_code) {
-		if (qmi_read_trans_resp_ptr->read_result_valid) {
-			length  = qmi_read_trans_resp_ptr->read_result.content_len;
-			data    = qmi_read_trans_resp_ptr->read_result.content;
-
-			/* Received IMSI is in the 3GPP format
-				converting it into ascii string */
-			imsi = malloc((2 * length));
-			memset(imsi, 0, (2 * length));
-
-			for (src = 1, dst = 0; (src <= length) && (dst < (length * 2));	src++) {
-				if (src > 1) {
-					imsi[dst] = bin_to_hexchar(data[src] & 0x0F);
-					dst++;
-					}
-				/* Process upper part of byte for all bytes */
-				imsi[dst] = bin_to_hexchar(data[src] >> 4);
-				dst++;
-				}
-		} else{
-				wpa_printf(MSG_WARNING,
-					"IMSI read failure read_result_valid = %d\n",
-					qmi_read_trans_resp_ptr->read_result_valid);
-				qmi_status = FALSE;
-		}
-
-		memcpy(identity,imsi,((length -2)*2+1));
-		*identity_len = ((length -2)*2+1);
-
-		wpa_printf(MSG_DEBUG,"IMSI file length=%ld imsilen=%ld\n",length,((length -2)*2+1));
-
-	} else {
-			wpa_printf(MSG_WARNING,
-					"Unable to read IMSI from UIM service qmi_err_code=%x\n",
-					qmi_err_code);
-			qmi_status = FALSE;
+	if (qmi_err_code != QMI_NO_ERR) {
+		wpa_printf(MSG_ERROR, "Unable to read IMSI from UIM service"
+			   "qmi_err_code = %x", qmi_err_code);
+		qmi_status = FALSE;
+		goto fail_imsi_read;
 	}
+
+	if (qmi_read_trans_resp_ptr->read_result_valid == 0) {
+		wpa_printf(MSG_ERROR, "IMSI read failure"
+			   "read_result_valid = %d",
+			   qmi_read_trans_resp_ptr->read_result_valid);
+		qmi_status = FALSE;
+		goto fail_imsi_read;
+	}
+
+	length  = qmi_read_trans_resp_ptr->read_result.content_len;
+	data    = qmi_read_trans_resp_ptr->read_result.content;
+
+	/*
+	 * wpa_supplicant expects the IMSI in ASCII string format
+	 * and usually its a 15 digit long number. Convert the recieved
+	 * 3GPP format into ASCII string format and assign the appropriate
+	 * length(imsi_len) for the destination IMSI pointer to hold the value.
+	 */
+
+	imsi_len = (length - 2) * 2 + 1;
+	imsi = (unsigned char *)malloc((2 * length));
+
+	if (imsi == NULL) {
+		wpa_printf(MSG_ERROR, "Couldn't allocate memory for imsi!");
+		qmi_status = FALSE;
+		goto fail_imsi_read;
+	}
+
+	memset(imsi, 0, (2 * length));
+
+	for (src = 1, dst = 0; (src <= length) && (dst < (length * 2));	src++) {
+		if (src > 1) {
+			imsi[dst] = bin_to_hexchar(data[src] & 0x0F);
+			dst++;
+		}
+		/* Process upper part of byte for all bytes */
+		imsi[dst] = bin_to_hexchar(data[src] >> 4);
+		dst++;
+	}
+
+	if (*identity_len < imsi_len) {
+		wpa_printf(MSG_ERROR, "IMSI length is too large = %d", imsi_len);
+		qmi_status = FALSE;
+		goto fail_imsi_read;
+	}
+
+	memcpy(identity, imsi, imsi_len);
+	*identity_len = imsi_len;
+
+	wpa_printf(MSG_DEBUG, "IMSI file length = %d"
+		   "imsilen = %d\n", length, imsi_len);
+
 
 	/* READ EF_AD */
 	/* if qmi_status is FALSE, UIM read for mnc may not be required - To Do */
@@ -745,7 +767,11 @@ Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity,int *identity_len)
 					(void *) qmi_read_trans_resp_ptr,
 					sizeof(*qmi_read_trans_resp_ptr),
 					WPA_UIM_QMI_DEFAULT_TIMEOUT);
+
+	card_mnc_len = -1;
+
 	if (QMI_NO_ERR == qmi_err_code) {
+
 		if (qmi_read_trans_resp_ptr->read_result_valid) {
 			length  =
 				qmi_read_trans_resp_ptr->read_result.content_len;
@@ -755,11 +781,13 @@ Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity,int *identity_len)
 			card_mnc_len = data[3];
 		}
 	}
-	else{
+	else {
 		qmi_status = FALSE;
 		wpa_printf(MSG_ERROR,
 					"MNC read failed=%x\n",qmi_err_code);
 	}
+
+fail_imsi_read:
 
 	/* Free the allocated read request buffer */
 	if (qmi_read_trans_req_ptr) {
@@ -772,8 +800,10 @@ Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity,int *identity_len)
 		free(qmi_read_trans_resp_ptr);
 		qmi_read_trans_resp_ptr = NULL;
 	}
-	if(imsi != NULL)
+
+	if (imsi != NULL)
 		free(imsi);
+
 	return qmi_status;
 } /* qmi_read_card_imsi */
 
