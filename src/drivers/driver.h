@@ -929,10 +929,15 @@ struct mac_address {
        u8 addr[ETH_ALEN];
 };
 
+struct mac_address_wild {
+       u8 addr[ETH_ALEN];
+       u8 wild;
+};
+
 struct hostapd_acl_params {
        u8 acl_policy;
        u8 num_mac_acl;
-       struct mac_address mac_acl[0];
+       struct mac_address_wild mac_acl[0];
 };
 
 enum wpa_driver_if_type {

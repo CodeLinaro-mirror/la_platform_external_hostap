@@ -63,6 +63,42 @@ int hwaddr_aton(const char *txt, u8 *addr)
 	return 0;
 }
 
+int hwaddr_aton_wild(const char *orig, u8 *ethwild, u8* wild)
+{
+	const char *bufp;
+	unsigned char val, c;
+	int i=0;
+
+	memset(ethwild, 0, ETH_ALEN);
+	for(bufp = orig; *bufp != '\0'; ++bufp) {
+		c = *bufp++;
+		if (isdigit(c)) val = c - '0';
+		else if (c >= 'a' && c <= 'f') val = c - 'a' + 10;
+		else if (c >= 'A' && c <= 'F') val = c - 'A' + 10;
+		else if (c == '*')  { val = 0; *wild |= 1<<i; goto next; }
+		else break;
+
+		val <<= 4;
+		c = *bufp++;
+		if (isdigit(c)) val |= c - '0';
+		else if (c >= 'a' && c <= 'f') val |= c - 'a' + 10;
+		else if (c >= 'A' && c <= 'F') val |= c - 'A' + 10;
+		else break;
+next:
+		ethwild[i] = (unsigned char) (val & 0xFF);
+		if(++i == ETH_ALEN) {
+			/* That's it.  Any trailing junk? */
+			if (*bufp != '\0') {
+			}
+			return 1;
+		}
+		if (*bufp != ':')
+			break;
+	}
+
+	return 0;
+}
+
 /**
  * hwaddr_compact_aton - Convert ASCII string to MAC address (no colon delimitors format)
  * @txt: MAC address as a string (e.g., "001122334455")
