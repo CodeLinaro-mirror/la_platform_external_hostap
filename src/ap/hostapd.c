@@ -909,7 +909,7 @@ static int setup_interface(struct hostapd_iface *iface)
 			return -1;
 		}
 	}
-
+	sleep(1);
 	if (hostapd_get_hw_features(iface)) {
 		/* Not all drivers support this yet, so continue without hw
 		 * feature data. */
