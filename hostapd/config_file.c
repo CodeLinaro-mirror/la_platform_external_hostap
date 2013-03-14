@@ -21,9 +21,17 @@
 #include "ap/ap_config.h"
 #include "config_file.h"
 
+#define NL80211_MAX_STA_COUNT 15;
+#define AR6000_MAX_STA_COUNT 10;
+
+#ifdef CONFIG_DRIVER_AR6000
+extern struct wpa_driver_ops wpa_driver_ar6000_ops;
+#endif /* CONFIG_DRIVER_AR6000 */
 
 extern struct wpa_driver_ops *wpa_drivers[];
-
+/* This variable is used to just validate the global_max_num_sta value set in the config file.
+   The actual value is set and used in bss->max_num_sta */
+static int global_max_num_sta_value = -1;
 
 #ifndef CONFIG_NO_VLAN
 static int hostapd_config_read_vlan_file(struct hostapd_bss_config *bss,
@@ -1126,6 +1134,13 @@ static int hostapd_config_vht_capab(struct hostapd_config *conf,
 static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 				    struct hostapd_config *conf)
 {
+	Boolean is_ar6000 = FALSE;
+#ifdef CONFIG_DRIVER_AR6000
+	if ((conf->driver != NULL) &&
+		(os_strcmp(conf->driver->name, wpa_driver_ar6000_ops.name) == 0))
+			is_ar6000 = TRUE;
+#endif /* CONFIG_DRIVER_AR6000 */
+
 	if (bss->ieee802_1x && !bss->eap_server &&
 	    !bss->radius->auth_servers) {
 		wpa_printf(MSG_ERROR, "Invalid IEEE 802.1X configuration (no "
@@ -1166,26 +1181,28 @@ static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 		}
 	}
 
-        if (!conf->ap_capab_wmode)
-                conf->ap_capab_wmode = AP_CAP_WMODE_11G;
+	if(!is_ar6000) {
+		if (!conf->ap_capab_wmode)
+			conf->ap_capab_wmode = AP_CAP_WMODE_11G;
 
-        if (conf->ap_capab_wmode) {
-                switch (conf->ap_capab_wmode) {
-                case AP_CAP_WMODE_11A:
-                        conf->hw_mode = HOSTAPD_MODE_IEEE80211A;
-                        break;
-                case AP_CAP_WMODE_11BONLY:
-                        conf->hw_mode = HOSTAPD_MODE_IEEE80211B;
-                        break;
-                case AP_CAP_WMODE_NO_ADD_REQ:
-                case AP_CAP_WMODE_11G:
-                case AP_CAP_WMODE_11AG:
-                case AP_CAP_WMODE_11GONLY:
-                        conf->hw_mode = HOSTAPD_MODE_IEEE80211G;
-                        break;
-                }
-        }
-        bss->ap_capab_wmode = conf->ap_capab_wmode;
+		if (conf->ap_capab_wmode) {
+			switch (conf->ap_capab_wmode) {
+			case AP_CAP_WMODE_11A:
+				conf->hw_mode = HOSTAPD_MODE_IEEE80211A;
+				break;
+			case AP_CAP_WMODE_11BONLY:
+				conf->hw_mode = HOSTAPD_MODE_IEEE80211B;
+				break;
+			case AP_CAP_WMODE_NO_ADD_REQ:
+			case AP_CAP_WMODE_11G:
+			case AP_CAP_WMODE_11AG:
+			case AP_CAP_WMODE_11GONLY:
+				conf->hw_mode = HOSTAPD_MODE_IEEE80211G;
+				break;
+			}
+		}
+		bss->ap_capab_wmode = conf->ap_capab_wmode;
+	}
 
 #ifdef CONFIG_IEEE80211R
 	if (wpa_key_mgmt_ft(bss->wpa_key_mgmt) &&
@@ -1261,6 +1278,51 @@ static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 		return -1;
 	}
 #endif /* CONFIG_HS20 */
+
+	int max_num_sta_allowed = NL80211_MAX_STA_COUNT;
+	if(is_ar6000)
+		max_num_sta_allowed = AR6000_MAX_STA_COUNT;
+
+	/* If max_num_sta value is not specified in config file */
+	if(bss->max_num_sta == -1)
+		bss->max_num_sta = max_num_sta_allowed;
+	else {
+		/*If global_max_num_sta value is set in the config file */
+		if(global_max_num_sta_value != -1) {
+			if(is_ar6000) {
+				if ((global_max_num_sta_value < -1) ||
+					(global_max_num_sta_value > max_num_sta_allowed)) {
+					wpa_printf(MSG_ERROR, "Invalid "
+					"global_max_num_sta=%d; allowed range "
+					"0..%d", global_max_num_sta_value, max_num_sta_allowed);
+
+					global_max_num_sta_value = -1;
+
+					return -1;
+				}
+				global_max_num_sta_value = -1;
+
+			} else {
+				/* global_max_num_sta is not supported in MDM9x25 */
+				wpa_printf(MSG_ERROR, "Invalid argument. "
+				"global_max_num_sta is not supported.");
+
+				global_max_num_sta_value = -1;
+
+				return -1;
+			}
+		} else {
+			int max_num_sta = bss->max_num_sta ;
+			if ((max_num_sta < -1) ||
+				(max_num_sta > max_num_sta_allowed)) {
+				wpa_printf(MSG_ERROR, "Invalid "
+				"max_num_sta=%d; allowed range "
+				"0..%d", max_num_sta, max_num_sta_allowed);
+
+				return -1;
+			}
+		}
+	}
 
 	return 0;
 }
@@ -2124,26 +2186,11 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 				errors++;
 			}
         } else if (os_strcmp(buf, "global_max_num_sta") == 0) {
+		global_max_num_sta_value = atoi(pos);
             bss->max_num_sta = atoi(pos);
-            if (bss->max_num_sta < 0 ||
-                    bss->max_num_sta > MAX_STA_COUNT) {
-                wpa_printf(MSG_ERROR, "Line %d: Invalid "
-                        "max_num_sta=%d; allowed range "
-                        "0..%d", line, bss->max_num_sta,
-                        MAX_STA_COUNT);
-                errors++;
-            }
             bss->max_num_sta |= 0x80;
 		} else if (os_strcmp(buf, "max_num_sta") == 0) {
 			bss->max_num_sta = atoi(pos);
-			if (bss->max_num_sta < 0 ||
-			    bss->max_num_sta > MAX_STA_COUNT) {
-				wpa_printf(MSG_ERROR, "Line %d: Invalid "
-					   "max_num_sta=%d; allowed range "
-					   "0..%d", line, bss->max_num_sta,
-					   MAX_STA_COUNT);
-				errors++;
-			}
 		} else if (os_strcmp(buf, "wpa") == 0) {
 			bss->wpa = atoi(pos);
 		} else if (os_strcmp(buf, "wpa_group_rekey") == 0) {

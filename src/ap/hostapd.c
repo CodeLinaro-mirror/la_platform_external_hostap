@@ -36,6 +36,7 @@
 
 #ifdef CONFIG_DRIVER_AR6000
 extern int ar6000_set_max_num_sta(void *priv, const u8 num_sta);
+extern struct wpa_driver_ops wpa_driver_ar6000_ops;
 #endif
 
 static int hostapd_flush_old_stations(struct hostapd_data *hapd, u16 reason);
@@ -1021,10 +1022,14 @@ int hostapd_setup_interface_complete(struct hostapd_iface *iface, int err)
 	ap_list_init(iface);
 
 #ifdef CONFIG_DRIVER_AR6000
-    if (ar6000_set_max_num_sta(hapd->drv_priv, hapd->conf->max_num_sta) < 0) {
-        wpa_printf(MSG_ERROR, "%s: Failed to set max sta", __func__);
-        return -1;
-    }
+	if ((iface->conf->driver != NULL) &&
+		(os_strcmp(iface->conf->driver->name, wpa_driver_ar6000_ops.name) == 0))
+	{
+		if (ar6000_set_max_num_sta(hapd->drv_priv, hapd->conf->max_num_sta) < 0) {
+		wpa_printf(MSG_ERROR, "%s: Failed to set max sta", __func__);
+		return -1;
+		}
+	}
 #endif
 
 
