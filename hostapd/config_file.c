@@ -115,15 +115,6 @@ static int hostapd_config_read_vlan_file(struct hostapd_bss_config *bss,
 }
 #endif /* CONFIG_NO_VLAN */
 
-
-static int hostapd_acl_comp(const void *a, const void *b)
-{
-	const struct mac_acl_entry *aa = a;
-	const struct mac_acl_entry *bb = b;
-	return os_memcmp(aa->addr, bb->addr, sizeof(macaddr));
-}
-
-
 static int hostapd_config_read_maclist(const char *fname,
 				       struct mac_acl_entry **acl, int *num)
 {
@@ -131,6 +122,7 @@ static int hostapd_config_read_maclist(const char *fname,
 	char buf[128], *pos;
 	int line = 0;
 	u8 addr[ETH_ALEN];
+	u8 wild = 0;
 	struct mac_acl_entry *newacl;
 	int vlan_id;
 
@@ -159,7 +151,7 @@ static int hostapd_config_read_maclist(const char *fname,
 		if (buf[0] == '\0')
 			continue;
 
-		if (hwaddr_aton(buf, addr)) {
+		if (!hwaddr_aton_wild(buf, addr, &wild)) {
 			wpa_printf(MSG_ERROR, "Invalid MAC address '%s' at "
 				   "line %d in '%s'", buf, line, fname);
 			fclose(f);
@@ -185,12 +177,11 @@ static int hostapd_config_read_maclist(const char *fname,
 		*acl = newacl;
 		os_memcpy((*acl)[*num].addr, addr, ETH_ALEN);
 		(*acl)[*num].vlan_id = vlan_id;
+		(*acl)[*num].wildcard = wild;
 		(*num)++;
 	}
 
 	fclose(f);
-
-	qsort(*acl, *num, sizeof(**acl), hostapd_acl_comp);
 
 	return 0;
 }

@@ -840,8 +840,10 @@ static int hostapd_set_acl_list(struct hostapd_data *hapd,
        if (!acl_params)
                return -ENOMEM;
 
-       for (i = 0; i < n_entries; i++)
+       for (i = 0; i < n_entries; i++) {
                memcpy(acl_params->mac_acl[i].addr, mac_acl[i].addr, ETH_ALEN);
+               acl_params->mac_acl[i].wild = mac_acl[i].wildcard;
+	}
 
        acl_params->acl_policy = accept_acl;
        acl_params->num_mac_acl = n_entries;

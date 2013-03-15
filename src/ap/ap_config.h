@@ -21,6 +21,7 @@ typedef u8 macaddr[ETH_ALEN];
 
 struct mac_acl_entry {
 	macaddr addr;
+	u8 wildcard;
 	int vlan_id;
 };
 

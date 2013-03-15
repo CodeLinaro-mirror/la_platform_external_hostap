@@ -5403,7 +5403,7 @@ static int wpa_driver_nl80211_set_acl(void *priv,
 {
 	struct i802_bss *bss = priv;
 	struct wpa_driver_nl80211_data *drv = bss->drv;
-       struct nl_msg *msg, *acl = NULL;
+       struct nl_msg *msg, *acl  = NULL, *aclwild = NULL;
        u8 cmd = NL80211_CMD_SET_MAC_ACL;
        int i, ret = 0;
 
@@ -5431,6 +5431,17 @@ static int wpa_driver_nl80211_set_acl(void *priv,
 
        nla_put_nested(msg, NL80211_ATTR_MAC_ADDRS, acl);
 
+	aclwild = nlmsg_alloc();
+	if (!aclwild) {
+               nlmsg_free(acl);
+               nlmsg_free(msg);
+               return -ENOMEM;
+	}
+	for (i = 0; i < params->num_mac_acl; i++)
+                NLA_PUT(aclwild, i + 1, ETH_ALEN, &params->mac_acl[i].wild);
+
+	nla_put_nested(msg, NL80211_ATTR_MAC_ADDRS_WILD, aclwild);
+
        NLA_PUT_U8(msg, NL80211_ATTR_ACL_POLICY, params->acl_policy ?
                   NL80211_ACL_POLICY_ACCEPT : NL80211_ACL_POLICY_DENY);
 
@@ -5440,6 +5451,7 @@ static int wpa_driver_nl80211_set_acl(void *priv,
 
 nla_put_failure:
        nlmsg_free(acl);
+       nlmsg_free(aclwild);
        nlmsg_free(msg);
 
        return ret;
