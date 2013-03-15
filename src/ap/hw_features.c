@@ -86,6 +86,9 @@ int hostapd_get_hw_features(struct hostapd_iface *iface)
 			     HOSTAPD_CHAN_RADAR))
 				feature->channels[j].flag |=
 					HOSTAPD_CHAN_DISABLED;
+			if (feature->channels[j].freq == 2484 &&
+			    feature->mode != HOSTAPD_MODE_IEEE80211B)
+				feature->channels[j].flag |= HOSTAPD_CHAN_DISABLED;
 			if (feature->channels[j].flag & HOSTAPD_CHAN_DISABLED)
 				continue;
 			wpa_printf(MSG_MSGDUMP, "Allowed channel: mode=%d "
