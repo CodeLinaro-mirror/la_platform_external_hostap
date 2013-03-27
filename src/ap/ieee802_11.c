@@ -36,7 +36,6 @@
 #include "ap_drv_ops.h"
 #include "ieee802_11.h"
 
-
 u8 * hostapd_eid_supp_rates(struct hostapd_data *hapd, u8 *eid)
 {
 	u8 *pos = eid;
@@ -1309,6 +1308,19 @@ static void handle_action(struct hostapd_data *hapd,
 		return;
 #endif /* CONFIG_IEEE80211W */
 	case WLAN_ACTION_PUBLIC:
+#ifdef CONFIG_HT2040_COEX
+		if (hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX) {
+			if (mgmt->u.action.u.public_action.action ==
+					WLAN_PA_20_40_BSS_COEX) {
+				wpa_printf(MSG_DEBUG, "2040 coex mgmt frame"
+					       " received from STA " MACSTR,
+					       MAC2STR(mgmt->sa));
+
+				hostapd_2040_coex_action(hapd, mgmt, len);
+				return;
+			}
+		}
+#endif
 		if (hapd->public_action_cb) {
 			hapd->public_action_cb(hapd->public_action_cb_ctx,
 					       (u8 *) mgmt, len,

@@ -21,7 +21,6 @@
 #include "hs20.h"
 #include "ap_drv_ops.h"
 
-
 u32 hostapd_sta_flags_to_drv(u32 flags)
 {
 	int res = 0;
@@ -60,7 +59,22 @@ int hostapd_build_ap_extra_ies(struct hostapd_data *hapd,
 			goto fail;
 		wpabuf_put_data(proberesp, buf, pos - buf);
 	}
+#ifdef CONFIG_HT2040_COEX
+	pos = buf;
+	pos = hostapd_eid_obss_scan_params(hapd, pos);
 
+	if (pos != buf) {
+		if (wpabuf_resize(&beacon, pos - buf) != 0)
+			goto fail;
+		wpabuf_put_data(beacon, buf, pos - buf);
+		if (wpabuf_resize(&proberesp, pos - buf) != 0)
+			goto fail;
+		wpabuf_put_data(proberesp, buf, pos - buf);
+		if (wpabuf_resize(&assocresp, pos - buf) != 0)
+			goto fail;
+		wpabuf_put_data(assocresp, buf, pos - buf);
+	}
+#endif
 	pos = buf;
 	pos = hostapd_eid_ext_capab(hapd, pos);
 	if (pos != buf) {
@@ -687,4 +701,14 @@ int hostapd_drv_send_action(struct hostapd_data *hapd, unsigned int freq,
 	return hapd->driver->send_action(hapd->drv_priv, freq, wait, dst,
 					 hapd->own_addr, hapd->own_addr, data,
 					 len, 0);
+}
+
+int hostapd_drv_set_bss(struct hostapd_data *hapd, int cts, int preamble,
+		int slot, int ht_opmode, int ap_isolate, int *basic_rates,
+		int ht_2040_mode)
+{
+	if (hapd->driver == NULL || hapd->driver->set_bss == NULL)
+		return 0;
+	return hapd->driver->set_bss(hapd->drv_priv, cts, preamble, slot,
+			ht_opmode, ap_isolate, basic_rates, ht_2040_mode);
 }

@@ -9,6 +9,10 @@
 #ifndef IEEE802_11_H
 #define IEEE802_11_H
 
+#ifdef CONFIG_HT2040_COEX
+#include "common/ieee802_11_defs.h"
+#endif
+
 struct hostapd_iface;
 struct hostapd_data;
 struct sta_info;
@@ -40,6 +44,11 @@ static inline int ieee802_11_get_mib_sta(struct hostapd_data *hapd,
 #endif /* NEED_AP_MLME */
 u16 hostapd_own_capab_info(struct hostapd_data *hapd, struct sta_info *sta,
 			   int probe);
+#ifdef CONFIG_HT2040_COEX
+u8 *hostapd_eid_obss_scan_params(struct hostapd_data *hapd, u8 *eid);
+void hostapd_2040_coex_action(struct hostapd_data *hapd,
+		const struct ieee80211_mgmt *mgmt, size_t len);
+#endif
 u8 * hostapd_eid_ext_capab(struct hostapd_data *hapd, u8 *eid);
 u8 * hostapd_eid_supp_rates(struct hostapd_data *hapd, u8 *eid);
 u8 * hostapd_eid_ext_supp_rates(struct hostapd_data *hapd, u8 *eid);

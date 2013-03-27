@@ -836,6 +836,7 @@ static void sme_obss_scan_timeout(void *eloop_ctx, void *timeout_ctx)
 	wpa_setband_scan_freqs_list(wpa_s, HOSTAPD_MODE_IEEE80211G, &params);
 	wpa_printf(MSG_DEBUG, "SME OBSS: Request an OBSS scan");
 
+	params.obss_scan = TRUE;
 	if (wpa_supplicant_trigger_scan(wpa_s, &params))
 		wpa_printf(MSG_DEBUG, "SME OBSS: Failed to trigger scan");
 	else
@@ -859,10 +860,14 @@ void sme_sched_obss_scan(struct wpa_supplicant *wpa_s, int enable)
 	wpa_s->sme.sched_obss_scan = 0;
 	if (!enable)
 		return;
-
+#ifdef CONFIG_HT2040_COEX
+	if (ssid == NULL || ssid->mode != IEEE80211_MODE_INFRA)
+#else
+	/* Not using station SME in wpa_supplicant */
 	if (!(wpa_s->drv_flags & WPA_DRIVER_FLAGS_SME) || ssid == NULL ||
-	    ssid->mode != IEEE80211_MODE_INFRA)
-		return; /* Not using station SME in wpa_supplicant */
+			ssid->mode != IEEE80211_MODE_INFRA)
+#endif
+		return;
 
 	if (!wpa_s->hw.modes)
 		return;

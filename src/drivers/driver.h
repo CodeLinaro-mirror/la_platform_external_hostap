@@ -290,6 +290,13 @@ struct wpa_driver_scan_params {
 	 * and not to transmit the frames at any of those rates.
 	 */
 	u8 p2p_probe;
+
+	/**
+	 * obss_scan - Used to trigger obss scan
+	 *
+	 * Used to force the OBSS scan when the STA is connected HT 40 AP
+	 */
+	Boolean obss_scan;
 };
 
 /**
@@ -854,6 +861,8 @@ struct wpa_driver_capa {
 #define WPA_DRIVER_FLAGS_AP_MLME			0x01000000
 /* Driver supports mac addr acl in AP mode */
 #define WPA_DRIVER_FLAGS_MAC_ACL                        0x02000000
+/* Driver supports HT 20/40 coexistance */
+#define WPA_DRIVER_FLAGS_HT_2040_COEX			0x04000000
 	unsigned int flags;
 
 	int max_scan_ssids;
@@ -2680,6 +2689,19 @@ struct wpa_driver_ops {
 	 * Returns: 0 on success, -1 on failure
 	 */
 	int (*hapd_set_intra_bss)(void *priv, int ap_isolate);
+	/*
+	 * Setting the bss params
+	 * @priv: Private driver interface data
+	 * @cts: Whether CTS protection is enabled
+	 * @preamble: Whether short preamble is enabled
+	 * @slot: Whether short slot time is enabled
+	 * @ht_opmode: HT operation mode or -1 if HT not in use
+	 * @ap_isolate: Whether to isolate frames between associated stations
+	 * @basic_rates: -1 terminated array of basic rates in 100 kbps
+	 */
+	int (*set_bss)(void *priv, int cts, int preamble,
+			int slot, int ht_opmode, int ap_isolate,
+			int *basic_rates, int ht_2040_mode);
 };
 
 

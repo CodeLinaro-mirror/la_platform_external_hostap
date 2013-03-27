@@ -24,6 +24,10 @@
 #include "beacon.h"
 #include "ieee802_11.h"
 
+#ifdef CONFIG_HT2040_COEX
+#include "hw_features.h"
+#include "ap_drv_ops.h"
+#endif
 
 u8 * hostapd_eid_ht_capabilities(struct hostapd_data *hapd, u8 *eid)
 {
@@ -271,3 +275,102 @@ void hostapd_get_ht_capab(struct hostapd_data *hapd,
 
 	neg_ht_cap->ht_capabilities_info = host_to_le16(cap);
 }
+
+#ifdef CONFIG_HT2040_COEX
+static int is_40_allowed(struct hostapd_iface *iface, int channel)
+{
+	int pri_freq, sec_freq;
+	int affected_start, affected_end;
+	int pri = 2407 + 5 * channel;
+
+	pri_freq = hostapd_hw_get_freq(iface->bss[0], iface->conf->channel);
+
+	if (channel < 1 || channel > 13)
+		return 1;
+
+	if (iface->conf->secondary_channel > 0)
+		sec_freq = pri_freq + 20;
+	else
+		sec_freq = pri_freq - 20; /* calculating the secondary channel
+					     from primary channel */
+
+	affected_start = (pri_freq + sec_freq) / 2 - 25;
+	affected_end = (pri_freq + sec_freq) / 2 + 25;
+	if ((pri < affected_start || pri > affected_end))
+		return 1; /* not within affected channel range */
+
+	wpa_printf(MSG_ERROR, "40 MHz affected channel range: [%d,%d] MHz",
+			affected_start, affected_end);
+	wpa_printf(MSG_ERROR, "Neighboring BSS: freq=%d", pri);
+	return 0;
+}
+
+void hostapd_2040_coex_action(struct hostapd_data *hapd,
+		const struct ieee80211_mgmt *mgmt, size_t len)
+{
+	int i;
+	const u8 *data = (const u8 *)&mgmt->u.action.u.public_action.action;
+
+	if (!hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX)
+		return;
+
+	hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
+			HOSTAPD_LEVEL_DEBUG, "hostapd_public_action - "
+			" IE%x", mgmt->u.action.u.public_action.action);
+
+	if (hapd->iface->conf->ht_capab & HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET) {
+		struct ieee80211_2040_bss_coex_ie *bc_ie;
+		struct ieee80211_2040_intol_chan_report *ic_report;
+		int isht_allowed = 1;
+		data++;
+		len--;
+
+		bc_ie = (struct ieee80211_2040_bss_coex_ie *)(&data[0]);
+		ic_report = (struct ieee80211_2040_intol_chan_report *)
+			(&data[0] + sizeof(*bc_ie));
+
+		if (bc_ie->coex_param & WLAN_20_40_BSS_COEX_20MHZ_WIDTH_REQ) {
+			hostapd_logger(hapd, mgmt->sa,
+					HOSTAPD_MODULE_IEEE80211,
+					HOSTAPD_LEVEL_DEBUG,
+					"20 Mhz BSS width request bit "
+					" is set in BSS coexistence "
+					"information field");
+			isht_allowed = 0;
+		}
+
+		if (ic_report && (ic_report->element_id ==
+					WLAN_EID_20_40_BSS_INTOLERANT)) {
+		/* Going through the channel report to find any bss are
+		 * there in affected channel range */
+			for (i = 0; i < (ic_report->length - 1); i++) {
+				if (!is_40_allowed(hapd->iface,
+					ic_report->variable[i])) {
+
+					hostapd_logger(hapd, mgmt->sa,
+						HOSTAPD_MODULE_IEEE80211,
+						HOSTAPD_LEVEL_DEBUG,
+						"20_40_INTOLERANT"
+						" channel %d reported",
+						ic_report->variable[i]);
+					isht_allowed = 0;
+					break;
+				}
+			}
+		}
+
+		if (!isht_allowed) {
+			if (hapd->ht_40) {
+				hostapd_logger(hapd, mgmt->sa,
+						HOSTAPD_MODULE_IEEE80211,
+						HOSTAPD_LEVEL_INFO,
+						"Switching to 20MHz "
+						"operation");
+				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
+					NULL, HT_OPMODE_SWITCH_TO_20);
+			}
+			hapd->ht_40 = FALSE;
+		}
+	}
+}
+#endif

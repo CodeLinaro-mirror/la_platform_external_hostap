@@ -196,14 +196,10 @@ struct i802_bss {
 	unsigned int added_if_into_bridge:1;
 	unsigned int added_bridge:1;
 	unsigned int in_deinit:1;
-
 	u8 addr[ETH_ALEN];
-
 	int freq;
-
 	struct nl_handle *nl_preq, *nl_mgmt;
 	struct nl_cb *nl_cb;
-
 	struct nl80211_wiphy_data *wiphy_data;
 	struct dl_list wiphy_list;
 };
@@ -2581,6 +2577,10 @@ broken_combination:
 
 		if (flags & NL80211_FEATURE_MAC_ACL)
 			capa->flags |= WPA_DRIVER_FLAGS_MAC_ACL;
+#ifdef CONFIG_HT2040_COEX
+		if (flags & NL80211_FEATURE_HT_2040_COEX)
+			capa->flags |= WPA_DRIVER_FLAGS_HT_2040_COEX;
+#endif
 	}
 
 	if (tb[NL80211_ATTR_PROBE_RESP_OFFLOAD]) {
@@ -3549,6 +3549,11 @@ nl80211_scan_common(struct wpa_driver_nl80211_data *drv, u8 cmd,
 		if (err < 0)
 			goto fail;
 	}
+
+#ifdef CONFIG_HT2040_COEX
+	if (params->obss_scan)
+		nla_put_u8(msg, NL80211_ATTR_HT_2040_MODE, 1);
+#endif
 
 	os_free(drv->filter_ssids);
 	drv->filter_ssids = params->filter_ssids;
@@ -5356,7 +5361,7 @@ static int wpa_driver_nl80211_send_mlme(void *priv, const u8 *data,
 
 static int nl80211_set_bss(struct i802_bss *bss, int cts, int preamble,
 			   int slot, int ht_opmode, int ap_isolate,
-			   int *basic_rates)
+			   int *basic_rates, int ht_2040_mode)
 {
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 	struct nl_msg *msg;
@@ -5377,6 +5382,10 @@ static int nl80211_set_bss(struct i802_bss *bss, int cts, int preamble,
 		NLA_PUT_U16(msg, NL80211_ATTR_BSS_HT_OPMODE, ht_opmode);
 	if (ap_isolate >= 0)
 		NLA_PUT_U8(msg, NL80211_ATTR_AP_ISOLATE, ap_isolate);
+#ifdef CONFIG_HT2040_COEX
+	if (ht_2040_mode > 0)
+		NLA_PUT_U8(msg, NL80211_ATTR_HT_2040_MODE, ht_2040_mode);
+#endif
 
 	if (basic_rates) {
 		u8 rates[NL80211_MAX_SUPP_RATES];
@@ -5645,7 +5654,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		bss->beacon_set = 1;
 		nl80211_set_bss(bss, params->cts_protect, params->preamble,
 				params->short_slot_time, params->ht_opmode,
-				params->isolate, params->basic_rates);
+				params->isolate, params->basic_rates, 0);
 	}
 	return ret;
  nla_put_failure:
@@ -9300,4 +9309,5 @@ const struct wpa_driver_ops wpa_driver_nl80211_ops = {
 	.send_tdls_mgmt = nl80211_send_tdls_mgmt,
 	.tdls_oper = nl80211_tdls_oper,
 #endif /* CONFIG_TDLS */
+	.set_bss = nl80211_set_bss,
 };

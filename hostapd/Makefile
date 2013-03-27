@@ -788,6 +788,12 @@ ifdef CONFIG_IEEE80211N
 OBJS += ../src/ap/ieee802_11_ht.o
 endif
 
+ifdef CONFIG_HT2040_COEX
+ifdef CONFIG_DRIVER_NL80211
+CFLAGS += -DCONFIG_HT2040_COEX
+endif
+endif
+
 ifdef CONFIG_IEEE80211AC
 OBJS += ../src/ap/ieee802_11_vht.o
 endif

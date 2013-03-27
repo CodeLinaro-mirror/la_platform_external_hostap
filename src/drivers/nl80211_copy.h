@@ -26,7 +26,6 @@
  */
 
 #include <linux/types.h>
-
 /**
  * DOC: Station handling
  *
@@ -1536,6 +1535,8 @@ enum nl80211_attrs {
 
 	NL80211_ATTR_ACL_POLICY,
 
+	NL80211_ATTR_HT_2040_MODE,
+
 	NL80211_ATTR_WDEV,
 
 	NL80211_ATTR_USER_REG_HINT_TYPE,
@@ -3035,6 +3036,7 @@ enum nl80211_feature_flags {
 	NL80211_FEATURE_INACTIVITY_TIMER = 1 << 2,
 	NL80211_FEATURE_CELL_BASE_REG_HINTS = 1 << 3,
 	NL80211_FEATURE_MAC_ACL          = 1 << 4,
+	NL80211_FEATURE_HT_2040_COEX	= 1 << 5,
 };
 
 /**
@@ -3081,4 +3083,5 @@ enum nl80211_acl_policy_attr {
        NL80211_ACL_POLICY_ACCEPT,
        NL80211_ACL_POLICY_DENY,
 };
+
 #endif /* __LINUX_NL80211_H */

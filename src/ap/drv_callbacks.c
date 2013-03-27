@@ -29,7 +29,6 @@
 #include "ap_config.h"
 #include "hw_features.h"
 
-
 int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 			const u8 *req_ies, size_t req_ies_len, int reassoc)
 {
@@ -292,7 +291,25 @@ skip_wpa_check:
 				      req_ies, req_ies_len);
 	}
 #endif /* CONFIG_P2P */
+#ifdef CONFIG_HT2040_COEX
+	if (hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX) {
+		if ((elems.ht_capabilities) && (hapd->iface->conf->ht_capab &
+					HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET)) {
+			struct ieee80211_ht_capabilities *ht_cap =
+				(struct ieee80211_ht_capabilities *)elems.ht_capabilities;
 
+			if (le_to_host16(ht_cap->ht_capabilities_info) &
+					HT_CAP_INFO_40MHZ_INTOLERANT) {
+				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
+						NULL, HT_OPMODE_SWITCH_TO_20);
+				wpa_printf(MSG_INFO, "Forty MHz Intolerant"
+						" is set by STA " MACSTR
+						" in ASSOC REQ", MAC2STR(addr));
+				hapd->ht_40 = FALSE;
+			}
+		}
+	}
+#endif
 	return 0;
 
 fail:
