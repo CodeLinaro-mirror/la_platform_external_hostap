@@ -57,11 +57,6 @@ struct scard_data {
 	int pin1_required;
 };
 
-static int qmi_handle = QMI_INVALID_CLIENT_HANDLE;
-
-u8 *imsi;
-static int card_mnc_len = -1;
-
 Boolean qcom_wlan_eap_umts_auth(const unsigned char *_rand,
 		    const unsigned char *autn,
 		    unsigned char *res, size_t *res_len,
