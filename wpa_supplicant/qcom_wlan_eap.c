@@ -257,10 +257,13 @@ static Boolean qcom_wlan_eap_read_card_status(struct scard_data *scard, scard_si
 				uim.card_info[i].pin1_state =
 					qmi_response_ptr->card_status.card_info[i].app_info[j].pin1.pin_state;
 
-				if (((qmi_response_ptr->card_status.card_info[i].app_info[j].app_type == 1) ||
-				(qmi_response_ptr->card_status.card_info[i].app_info[j].app_type == 2)) &&
-				(qmi_response_ptr->card_status.card_info[i].app_info[j].app_state ==
-				UIM_APP_STATE_READY_V01)) {
+				if (((qmi_response_ptr->card_status.card_info[i].app_info[j].app_type == UIM_APP_TYPE_SIM_V01) ||
+				     (qmi_response_ptr->card_status.card_info[i].app_info[j].app_type == UIM_APP_TYPE_USIM_V01)) &&
+				    ((qmi_response_ptr->card_status.card_info[i].app_info[j].app_state ==
+				      UIM_APP_STATE_READY_V01) ||
+				     (qmi_response_ptr->card_status.card_info[i].app_info[j].app_state ==
+				      UIM_APP_STATE_PIN1_OR_UPIN_REQ_V01))) {
+
 					wpa_printf(MSG_ERROR, "card READY\n");
 					wpa_printf(MSG_ERROR, "card_info[i].app_type : 0x%x\n",
 					qmi_response_ptr->card_status.card_info[i].app_info[j].app_type);
@@ -272,7 +275,7 @@ static Boolean qcom_wlan_eap_read_card_status(struct scard_data *scard, scard_si
 					scard->sim_type = SCARD_GSM_SIM;
 					if (sim_type == SCARD_USIM_ONLY || sim_type == SCARD_TRY_BOTH) {
 						wpa_printf(MSG_DEBUG, "SCARD: verifying USIM support");
-						if (qmi_response_ptr->card_status.card_info[i].app_info[j].app_type != 2) {
+						if (qmi_response_ptr->card_status.card_info[i].app_info[j].app_type != UIM_APP_TYPE_USIM_V01) {
 							 wpa_printf(MSG_ERROR, "SCARD: USIM is not supported");
 							 if (sim_type == SCARD_USIM_ONLY)
 								 scard->sim_type = SCARD_NOT_SUPPORTED;
@@ -536,13 +539,13 @@ Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, 
 		-------------------------------------------------------------------------------
 
 	*/
-	if(uim.card_info[uim.card_ready_idx].app_type == 1)
+	if(uim.card_info[uim.card_ready_idx].app_type == UIM_APP_TYPE_SIM_V01)
 	{
 		qmi_auth_req_ptr->authentication_data.context = UIM_AUTH_CONTEXT_RUN_GSM_ALG_V01;
 		qmi_auth_req_ptr->authentication_data.data_len = BUF_LEN;
 		memcpy(qmi_auth_req_ptr->authentication_data.data,_rand,BUF_LEN);
 	}
-	else if(uim.card_info[uim.card_ready_idx].app_type == 2)
+	else if(uim.card_info[uim.card_ready_idx].app_type == UIM_APP_TYPE_USIM_V01)
 	{
 		qmi_auth_req_ptr->authentication_data.context = UIM_AUTH_CONTEXT_GSM_SEC_V01;
 		qmi_auth_req_ptr->authentication_data.data_len = BUF_LEN+1;
@@ -567,12 +570,12 @@ Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, 
 			length  = qmi_auth_resp_ptr->content_len;
 			data    = qmi_auth_resp_ptr->content;
 
-			if(uim.card_info[uim.card_ready_idx].app_type == 1)
+			if(uim.card_info[uim.card_ready_idx].app_type == UIM_APP_TYPE_SIM_V01)
 			{
 				memcpy(sres, data, 4);
 				memcpy(kc, data+4, 8);
 			}
-			else if(uim.card_info[uim.card_ready_idx].app_type == 2)
+			else if(uim.card_info[uim.card_ready_idx].app_type == UIM_APP_TYPE_USIM_V01)
 			{
 				/*
 				   From 3GPP TS 31.102
