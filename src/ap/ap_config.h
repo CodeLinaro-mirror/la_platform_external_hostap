@@ -511,6 +511,9 @@ struct hostapd_config {
 	u8 ht_enable;
 	int ap_capab_wmode;
 	int auto_chan_select;
+#ifdef CONFIG_HT2040_COEX
+	u16 obss_scan_interval;
+#endif
 };
 
 

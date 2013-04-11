@@ -2431,6 +2431,23 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 					   line, bss->dtim_period);
 				errors++;
 			}
+#ifdef CONFIG_HT2040_COEX
+		} else if (os_strcmp(buf, "obss_scan_interval") == 0) {
+			int val = atoi(pos);
+			conf->obss_scan_interval = val;
+
+			if (conf->obss_scan_interval >
+					HT_2040_MAX_SCAN_INTERVAL) {
+				conf->obss_scan_interval =
+					HT_2040_MAX_SCAN_INTERVAL;
+
+				wpa_printf(MSG_INFO, "obss_scan_interval is "
+							"greater than MAX value"
+						", assigning MAX scan interval"
+						"interval = %d sec",
+						conf->obss_scan_interval);
+			}
+#endif
 		} else if (os_strcmp(buf, "auto_chan_select") == 0) {
 			int val = atoi(pos);
 			if ( val >= HOSTAPD_AP_ACS_NORMAL &&

@@ -16,7 +16,6 @@
 #include "ap_drv_ops.h"
 #include "ieee802_11.h"
 
-
 #ifdef CONFIG_IEEE80211W
 
 u8 * hostapd_eid_assoc_comeback_time(struct hostapd_data *hapd,
@@ -163,6 +162,43 @@ void ieee802_11_sa_query_action(struct hostapd_data *hapd, const u8 *sa,
 
 #endif /* CONFIG_IEEE80211W */
 
+#ifdef CONFIG_HT2040_COEX
+u8 *hostapd_eid_obss_scan_params(struct hostapd_data *hapd, u8 *eid)
+{
+	struct ieee80211_obss_scan_params_ie obss_ie;
+	u16 ht_capab = hapd->iface->conf->ht_capab;
+
+	if (!hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX)
+		return eid;
+
+	if ((ht_capab & HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET) &&
+			(hapd->iface->current_mode->mode !=
+			 HOSTAPD_MODE_IEEE80211A)) {
+		os_memset(eid, 0, sizeof(struct ieee80211_obss_scan_params_ie));
+		obss_ie.eid = WLAN_EID_OVERLAPPING_BSS_SCAN_PARAMS;
+		obss_ie.len = sizeof(struct ieee80211_obss_scan_params_ie) - 2;
+
+		obss_ie.passive = OVERLAPPING_BSS_SCAN_PASS_DWELL;
+		obss_ie.active = OVERLAPPING_BSS_SCAN_ACT_DWELL;
+
+		if (hapd->iconf->obss_scan_interval)
+			obss_ie.obss_scan_int = hapd->iconf->obss_scan_interval;
+		else {
+			obss_ie.obss_scan_int =
+				OVERLAPPING_BSS_TRIGGER_SCAN_INTERVAL;
+		}
+
+		obss_ie.passive_per_ch = OVERLAPPING_BSS_PASS_TOTAL_PER_CH;
+		obss_ie.active_per_ch = OVERLAPPING_BSS_ACT_TOTAL_PER_CH;
+		obss_ie.ch_trns_delay = OVERLAPPING_BSS_TRANS_DELAY_FACTOR;
+		obss_ie.threshold = OVERLAPPING_BSS_SCAN_ACTIVITY_THRESH;
+		os_memcpy(eid, (u8 *)&obss_ie,
+				sizeof(struct ieee80211_obss_scan_params_ie));
+		eid += sizeof(struct ieee80211_obss_scan_params_ie);
+	}
+	return eid;
+}
+#endif
 
 u8 * hostapd_eid_ext_capab(struct hostapd_data *hapd, u8 *eid)
 {
@@ -173,16 +209,40 @@ u8 * hostapd_eid_ext_capab(struct hostapd_data *hapd, u8 *eid)
 		len = 5;
 	if (len < 4 && hapd->conf->interworking)
 		len = 4;
+#ifdef CONFIG_HT2040_COEX
+	u16 ht_capab = hapd->iface->conf->ht_capab;
+	if (hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX) {
+		if ((ht_capab & HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET) &&
+				(hapd->iface->current_mode->mode !=
+				 HOSTAPD_MODE_IEEE80211A))
+			len += 1;
+	}
+#endif
 	if (len == 0)
 		return eid;
 
 	*pos++ = WLAN_EID_EXT_CAPAB;
 	*pos++ = len;
-	*pos++ = 0x00;
-	*pos++ = 0x00;
+
+#ifdef CONFIG_HT2040_COEX
+	if (hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX) {
+		if ((ht_capab & HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET) &&
+				(hapd->iface->current_mode->mode !=
+				 HOSTAPD_MODE_IEEE80211A))
+			*pos++ = IEEE80211_EXTCAP_2040COEX_MGMT;
+		else
+			*pos++ = 0x00;
+		if (len == 1)
+			return pos;
+	}
+#else
 	*pos++ = 0x00;
 
+#endif
+	*pos++ = 0x00;
+	*pos++ = 0x00;
 	*pos = 0x00;
+
 	if (hapd->conf->time_advertisement == 2)
 		*pos |= 0x08; /* Bit 27 - UTC TSF Offset */
 	if (hapd->conf->interworking)

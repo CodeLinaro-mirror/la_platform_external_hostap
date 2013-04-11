@@ -26,7 +26,6 @@
 #include "ap_drv_ops.h"
 #include "hw_features.h"
 
-
 void hostapd_free_hw_features(struct hostapd_hw_modes *hw_features,
 			      size_t num_hw_features)
 {
@@ -358,6 +357,9 @@ static int ieee80211n_check_40mhz_5g(struct hostapd_iface *iface,
 static int ieee80211n_check_40mhz_2g4(struct hostapd_iface *iface,
 				      struct wpa_scan_results *scan_res)
 {
+#ifdef CONFIG_HT2040_COEX
+	struct hostapd_data *hapd = iface->bss[0];
+#endif
 	int pri_freq, sec_freq;
 	int affected_start, affected_end;
 	size_t i;
@@ -403,13 +405,47 @@ static int ieee80211n_check_40mhz_2g4(struct hostapd_iface *iface,
 					   pri, sec, pri_chan,
 					   sec > pri ? '+' : '-',
 					   pri_freq, sec_freq);
+#ifdef CONFIG_HT2040_COEX
+				if (hapd->iface->drv_flags &
+						WPA_DRIVER_FLAGS_HT_2040_COEX)
+					hapd->ht_40 = FALSE;
+#endif
 				return 0;
 			}
 		}
+#ifdef CONFIG_HT2040_COEX
+		if (hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX) {
+			struct ieee802_11_elems elems;
+			ieee802_11_parse_elems((u8 *) (bss + 1), bss->ie_len,
+					&elems, 0);
+			if (elems.ht_capabilities) {
+				struct ieee80211_ht_capabilities *ht_cap =
+					(struct ieee80211_ht_capabilities *)elems.ht_capabilities;
 
-		/* TODO: 40 MHz intolerant */
+				if (le_to_host16(ht_cap->ht_capabilities_info) &
+						HT_CAP_INFO_40MHZ_INTOLERANT) {
+					wpa_printf(MSG_DEBUG, "40MHz Intolerant"
+							" is set on channel %d"
+							" in BSS "MACSTR, pri,
+							MAC2STR(bss->bssid));
+					hapd->ht_40 = FALSE;
+					return 0;
+				}
+			} else {
+				wpa_printf(MSG_DEBUG, "Legacy BSS " MACSTR
+						" detected on channel %d",
+						MAC2STR(bss->bssid), pri);
+				hapd->ht_40 = FALSE;
+				return 0;
+			}
+		}
+#endif
 	}
 
+#ifdef CONFIG_HT2040_COEX
+	if (hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX)
+		hapd->ht_40 = TRUE;
+#endif
 	return 1;
 }
 

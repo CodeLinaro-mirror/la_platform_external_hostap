@@ -188,6 +188,11 @@ struct hostapd_data {
 #ifdef CONFIG_INTERWORKING
 	size_t gas_frag_limit;
 #endif /* CONFIG_INTERWORKING */
+#ifdef CONFIG_HT2040_COEX
+	Boolean ht_40; /* It will be true when the BSS is in HT 40 mode else
+			  false, used to send command to driver to switch to HT
+			  20 mode */
+#endif
 };
 
 

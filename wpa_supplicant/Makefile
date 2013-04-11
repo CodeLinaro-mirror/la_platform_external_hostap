@@ -248,6 +248,12 @@ CFLAGS += -DCONFIG_HS20
 CONFIG_INTERWORKING=y
 endif
 
+ifdef CONFIG_HT2040_COEX
+ifdef CONFIG_DRIVER_NL80211
+CFLAGS += -DCONFIG_HT2040_COEX
+endif
+endif
+
 ifdef CONFIG_INTERWORKING
 OBJS += interworking.o
 CFLAGS += -DCONFIG_INTERWORKING
@@ -752,6 +758,7 @@ OBJS += ../src/ap/beacon.o
 ifdef CONFIG_IEEE80211N
 OBJS += ../src/ap/ieee802_11_ht.o
 endif
+
 ifdef CONFIG_CTRL_IFACE
 OBJS += ../src/ap/ctrl_iface_ap.o
 endif

@@ -249,7 +249,20 @@
 #define WLAN_EID_VHT_OPERATING_MODE_NOTIFICATION 199
 #define WLAN_EID_VENDOR_SPECIFIC 221
 
+#ifdef CONFIG_HT2040_COEX
+#define OVERLAPPING_BSS_SCAN_PASS_DWELL 20
+#define OVERLAPPING_BSS_SCAN_ACT_DWELL 10
+#define OVERLAPPING_BSS_TRIGGER_SCAN_INTERVAL 300
+#define OVERLAPPING_BSS_PASS_TOTAL_PER_CH 200
+#define OVERLAPPING_BSS_ACT_TOTAL_PER_CH 20
+#define OVERLAPPING_BSS_TRANS_DELAY_FACTOR 5
+#define OVERLAPPING_BSS_SCAN_ACTIVITY_THRESH 25
 
+#define IEEE80211_EXTCAP_2040COEX_MGMT 0x01
+
+#define HT_2040_MAX_SCAN_INTERVAL 1800
+#define HT_OPMODE_SWITCH_TO_20 1
+#endif
 /* Action frame categories (IEEE 802.11-2007, 7.3.1.11, Table 7-24) */
 #define WLAN_ACTION_SPECTRUM_MGMT 0
 #define WLAN_ACTION_QOS 1
@@ -1038,6 +1051,20 @@ struct wnm_sleep_element {
 	u8 status;
 	le16 intval;
 } STRUCT_PACKED;
+
+#ifdef CONFIG_HT2040_COEX
+struct ieee80211_obss_scan_params_ie {
+	u8 eid;
+	u8 len;
+	u16 passive;
+	u16 active;
+	u16 obss_scan_int;
+	u16 passive_per_ch;
+	u16 active_per_ch;
+	u16 ch_trns_delay;
+	u16 threshold;
+} STRUCT_PACKED;
+#endif
 
 enum wnm_sleep_mode_response_status {
 	WNM_STATUS_SLEEP_ACCEPT = 0,
