@@ -484,7 +484,22 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 	}
 
 	res = ieee80211n_allowed_ht40_channel_pair(iface);
-	hostapd_setup_interface_complete(iface, !res);
+
+#ifdef CONFIG_HT2040_COEX
+	if((iface->conf->auto_chan_select >= HOSTAPD_AP_ACS_NORMAL &&
+		iface->conf->auto_chan_select < NUM_HOSTAPD_AP_ACS_TYPES)){
+			if (!oper40){
+				wpa_printf(MSG_INFO, "Fallback to 20 MHz");
+				struct hostapd_data *hapd = iface->bss[0];
+				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
+						NULL, HT_OPMODE_SWITCH_TO_20);
+			}
+	} else {
+#endif
+		hostapd_setup_interface_complete(iface, !res);
+#ifdef CONFIG_HT2040_COEX
+	}
+#endif
 }
 
 
@@ -657,15 +672,22 @@ int hostapd_check_ht_capab(struct hostapd_iface *iface)
 {
 #ifdef CONFIG_IEEE80211N
 	int ret;
-	if (!iface->conf->ieee80211n)
-		return 0;
-	if (!ieee80211n_supported_ht_capab(iface))
-		return -1;
-	ret = ieee80211n_check_40mhz(iface);
-	if (ret)
-		return ret;
-	if (!ieee80211n_allowed_ht40_channel_pair(iface))
-		return -1;
+	if((iface->conf->auto_chan_select >= HOSTAPD_AP_ACS_NORMAL &&
+		iface->conf->auto_chan_select < NUM_HOSTAPD_AP_ACS_TYPES)
+							&& (!iface->freq)){
+		/* by pass obss scan in case of ACS*/
+		hostapd_setup_interface_complete(iface, 0);
+	} else {
+		if (!iface->conf->ieee80211n)
+			return 0;
+		if (!ieee80211n_supported_ht_capab(iface))
+			return -1;
+		ret = ieee80211n_check_40mhz(iface);
+		if (ret)
+			return ret;
+		if (!ieee80211n_allowed_ht40_channel_pair(iface))
+			return -1;
+	}
 #endif /* CONFIG_IEEE80211N */
 
 	return 0;
