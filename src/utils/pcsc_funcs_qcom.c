@@ -52,18 +52,25 @@ struct scard_data * scard_init(scard_sim_type sim_type, const char *reader)
 	wpa_printf(MSG_DEBUG, "SCARD: initializing smart card interface");
 
 	scard = os_zalloc(sizeof(*scard));
-	if (scard == NULL)
+
+	if (scard == NULL) {
+		wpa_printf(MSG_ERROR, "SCARD: memory allocation"
+			   "failed for scard");
 		return NULL;
+	}
 
 	ret = qcom_wlan_eap_init(scard,sim_type);
-	if(ret == -1)
-		return NULL;
-	else
-		if( scard->sim_type == SCARD_NOT_SUPPORTED)
-			goto failed;
+
+	if (ret != 0) {
+		wpa_printf(MSG_WARNING, "SCARD: %s failed", __func__);
+		goto failed_card_init;
+	}
+
 	return scard;
-failed:
+
+failed_card_init:
 	scard_deinit(scard);
+	return NULL;
 }
 
 /**
@@ -74,7 +81,7 @@ failed:
  */
 int scard_set_pin(struct scard_data *scard, const char *pin)
 {
-	if(scard == NULL)
+	if (scard == NULL)
 		return -1;
 
 	return (qcom_wlan_eap_verify_pin(pin));
@@ -89,12 +96,14 @@ int scard_set_pin(struct scard_data *scard, const char *pin)
  */
 void scard_deinit(struct scard_data *scard)
 {
-	int ret=0;
+	int ret = 0;
 	ret = qcom_wlan_eap_deinit();
-	if(ret != -1)
-		wpa_printf(MSG_INFO, "Deinitialzed\n");
+
+	if (ret != -1)
+		wpa_printf(MSG_INFO, "Deinitialized SIM/USIM connection");
 	else
-		wpa_printf(MSG_INFO, "Not Deinitialzed\n");
+		wpa_printf(MSG_INFO, "SIM/USIM connection not Deinitialzed");
+
 	os_free(scard);
 }
 
@@ -115,12 +124,14 @@ int scard_get_imsi(struct scard_data *scard, char *imsi, size_t *len)
 	Boolean qmi_ret;
 	char *pos;
 
-	qmi_ret = qcom_wlan_eap_read_card_imsi(imsi,len);
-	if(FALSE == qmi_ret){
-		wpa_printf(MSG_WARNING,"Reading IMSI failed \n");
+	qmi_ret = qcom_wlan_eap_read_card_imsi(imsi, len);
+
+	if (qmi_ret == FALSE) {
+		wpa_printf(MSG_WARNING, "Reading IMSI failed");
 		return -1;
 	}
-		wpa_printf(MSG_DEBUG,"IMSI value read \n");
+
+	wpa_printf(MSG_DEBUG, "IMSI value read");
 
 	return 0;
 }
@@ -137,15 +148,17 @@ int scard_get_imsi(struct scard_data *scard, char *imsi, size_t *len)
  */
 int scard_get_mnc_len(struct scard_data *scard)
 {
-        int qmi_ret;
-        char *pos;
+	int qmi_ret = 0;
+	char *pos;
 
-        qmi_ret = qcom_wlan_eap_read_mnc();
-        if(-1 == qmi_ret){
-                wpa_printf(MSG_WARNING,"Reading mnc failed \n");
-                return -1;
-        }
-                wpa_printf(MSG_DEBUG,"mnc value read \n");
+	qmi_ret = qcom_wlan_eap_read_mnc();
+
+	if (qmi_ret == -1) {
+		wpa_printf(MSG_WARNING, "Reading mnc failed");
+		return -1;
+	}
+
+	wpa_printf(MSG_DEBUG, "mnc value read");
 
 	return qmi_ret;
 }
@@ -167,10 +180,12 @@ int scard_gsm_auth(struct scard_data *scard, const unsigned char *_rand,
 		   unsigned char *sres, unsigned char *kc)
 {
 	Boolean qmi_ret;
-	qmi_ret = qcom_wlan_eap_gsm_auth(_rand,sres,kc);
-	if(FALSE == qmi_ret){
+
+	qmi_ret = qcom_wlan_eap_gsm_auth(_rand, sres, kc);
+
+	if (qmi_ret == FALSE)
 		return -1;
-	}
+
 	return 0;
 }
 
@@ -184,7 +199,8 @@ int scard_gsm_auth(struct scard_data *scard, const unsigned char *_rand,
  * @ik: 16-byte buffer for IK
  * @ck: 16-byte buffer for CK
  * @auts: 14-byte buffer for AUTS
- * Returns: 0 on success, -1 on failure
+ * Returns: 0 on success, -1 on failure, or -2 if USIM reports synchronization
+ * failure
  *
  * This function performs AKA authentication using USIM card and the provided
  * RAND and AUTN values from HLR/AuC. If authentication command can be
@@ -198,26 +214,20 @@ int scard_umts_auth(struct scard_data *scard, const unsigned char *_rand,
 		    unsigned char *res, size_t *res_len,
 		    unsigned char *ik, unsigned char *ck, unsigned char *auts)
 {
-	Boolean qmi_ret;
+	int qmi_ret;
 
 	if (scard == NULL)
                 return -1;
 
         if (scard->sim_type == SCARD_GSM_SIM) {
-                wpa_printf(MSG_ERROR, "SCARD: Non-USIM card - cannot do UMTS "
-                           "auth");
+                wpa_printf(MSG_ERROR, "SCARD: Non-USIM card - cannot do"
+                           "UMTS auth");
                 return -1;
         }
 
-	qmi_ret = qcom_wlan_eap_umts_auth(_rand,autn,res,res_len,ik,ck,auts);
-	if(FALSE == qmi_ret){
-		if(auts != NULL)
-			return -2;
-		else
-			return -1;
-	}
-
-	return 0;
+	qmi_ret = qcom_wlan_eap_umts_auth(_rand, autn, res, res_len,
+					  ik, ck, auts);
+	return qmi_ret;
 }
 
 int scard_supports_umts(struct scard_data *scard)
