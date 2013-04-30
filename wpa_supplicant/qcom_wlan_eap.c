@@ -125,10 +125,9 @@ int qcom_wlan_eap_verify_pin(const char *pin)
 			wpa_printf(MSG_WARNING,
 				"Couldn't allocate memory for qmi_read_trans_resp_ptr !\n");
 
-			if (qmi_verify_pin_req_ptr) {
+			if (qmi_verify_pin_req_ptr)
 				free(qmi_verify_pin_req_ptr);
-				qmi_verify_pin_req_ptr = NULL;
-			}
+
 			return -1;
 		}
 
@@ -157,31 +156,23 @@ int qcom_wlan_eap_verify_pin(const char *pin)
 			wpa_printf(MSG_WARNING, "Unable to verify the pin from UIM service qmi_err_code=%x\n",qmi_err_code);
 
 			/* Free the allocated read request buffer */
-			if (qmi_verify_pin_req_ptr) {
+			if (qmi_verify_pin_req_ptr)
 				free(qmi_verify_pin_req_ptr);
-				qmi_verify_pin_req_ptr= NULL;
-			}
 
 			/* Free the allocated read response buffer */
-			if (qmi_verify_pin_resp_ptr) {
+			if (qmi_verify_pin_resp_ptr)
 				free(qmi_verify_pin_resp_ptr);
-				qmi_verify_pin_resp_ptr= NULL;
-			}
 
 			return -1;
 		}
 
 		/* Free the allocated read request buffer */
-		if (qmi_verify_pin_req_ptr) {
+		if (qmi_verify_pin_req_ptr)
 			free(qmi_verify_pin_req_ptr);
-			qmi_verify_pin_req_ptr= NULL;
-		}
 
 		/* Free the allocated read response buffer */
-		if (qmi_verify_pin_resp_ptr) {
+		if (qmi_verify_pin_resp_ptr)
 			free(qmi_verify_pin_resp_ptr);
-			qmi_verify_pin_resp_ptr= NULL;
-		}
 
 	}
 	return 0;
@@ -302,10 +293,10 @@ static Boolean qcom_wlan_eap_read_card_status(struct scard_data *scard, scard_si
 
 	if ((!card_found) || (i ==QMI_UIM_CARDS_MAX_V01) ||
 		(j == QMI_UIM_APPS_MAX_V01)) {
-		if (qmi_response_ptr) {
+
+		if (qmi_response_ptr)
 			free(qmi_response_ptr);
-			qmi_response_ptr = NULL;
-		}
+
 		wpa_printf(MSG_ERROR, "SIM/USIM not ready\n");
 		return FALSE;
 	}
@@ -313,10 +304,8 @@ static Boolean qcom_wlan_eap_read_card_status(struct scard_data *scard, scard_si
 	uim.card_ready_idx = i;
 
 	/* Free the allocated response buffer */
-	if (qmi_response_ptr) {
+	if (qmi_response_ptr)
 		free(qmi_response_ptr);
-		qmi_response_ptr = NULL;
-	}
 
 	return TRUE;
 } /* qcom_wlan_eap_read_card_status */
@@ -331,51 +320,51 @@ static char bin_to_hexchar(unsigned char ch)
 	return ch + 'a' - 10;
 }
 
-Boolean qcom_wlan_eap_umts_auth(const unsigned char *_rand,
-		const unsigned char *autn,
-		unsigned char *res, size_t *res_len,
-		unsigned char *ik, unsigned char *ck, unsigned char *auts)
+int qcom_wlan_eap_umts_auth(const unsigned char *_rand,
+			    const unsigned char *autn,
+			    unsigned char *res, size_t *res_len,
+			    unsigned char *ik, unsigned char *ck,
+			    unsigned char *auts)
 {
-	int len;
-	unsigned char                      *buf,*pos,*end;
-	int                                 src  = 0, dst  = 0,i;
-	Boolean                             card_found = FALSE,qmi_status = TRUE;
-	qmi_client_error_type               qmi_err_code      = 0;
-	uim_authenticate_req_msg_v01	*qmi_auth_req_ptr = NULL;
-	uim_authenticate_resp_msg_v01  *qmi_auth_resp_ptr = NULL;
+	unsigned char *buf, *pos, *end;
+	int src = 0, dst = 0, qmi_ret = 0, i, len;
+	qmi_client_error_type qmi_err_code = 0;
+	uim_authenticate_req_msg_v01 *qmi_auth_req_ptr = NULL;
+	uim_authenticate_resp_msg_v01 *qmi_auth_resp_ptr = NULL;
 
 	wpa_hexdump(MSG_DEBUG, "SCARD: UMTS auth - RAND", _rand, AKA_RAND_LEN);
 	wpa_hexdump(MSG_DEBUG, "SCARD: UMTS auth - AUTN", autn, AKA_AUTN_LEN);
 
 	qmi_auth_req_ptr = (uim_authenticate_req_msg_v01 *)
-					malloc(sizeof(uim_authenticate_req_msg_v01));
-	if (qmi_auth_req_ptr == NULL) {
-		wpa_printf(MSG_WARNING,
-			"Couldn't allocate memory for qmi_read_trans_req_ptr !\n");
-		return FALSE;
-	}
-	qmi_auth_resp_ptr = (uim_authenticate_resp_msg_v01 *)
-					malloc(sizeof(uim_authenticate_resp_msg_v01));
-	if (qmi_auth_resp_ptr == NULL) {
-		wpa_printf(MSG_WARNING,
-			"Couldn't allocate memory for qmi_read_trans_resp_ptr !\n");
+			    malloc(sizeof(uim_authenticate_req_msg_v01));
 
-		if (qmi_auth_req_ptr) {
-			free(qmi_auth_req_ptr);
-			qmi_auth_req_ptr = NULL;
-		}
-		return FALSE;
+	if (qmi_auth_req_ptr == NULL) {
+		wpa_printf(MSG_WARNING, "memory allocation failed for"
+			   "qmi_auth_req_ptr");
+		qmi_ret = -1;
+		goto fail_umts_auth;
+	}
+
+	qmi_auth_resp_ptr = (uim_authenticate_resp_msg_v01 *)
+			     malloc(sizeof(uim_authenticate_resp_msg_v01));
+
+	if (qmi_auth_resp_ptr == NULL) {
+		wpa_printf(MSG_WARNING, "memory allocation failed for"
+			   "qmi_auth_resp_ptr");
+		qmi_ret = -1;
+		goto fail_umts_auth;
 	}
 
 	memset(qmi_auth_req_ptr , 0,
-			sizeof(uim_authenticate_req_msg_v01));
+	       sizeof(uim_authenticate_req_msg_v01));
 	memset(qmi_auth_resp_ptr , 0,
-			sizeof(uim_authenticate_resp_msg_v01));
+	       sizeof(uim_authenticate_resp_msg_v01));
 
 	qmi_auth_req_ptr->session_information.session_type =
-				QMI_UIM_SESSION_TYPE_PRI_GW_PROV;
+					QMI_UIM_SESSION_TYPE_PRI_GW_PROV;
 	qmi_auth_req_ptr->session_information.aid_len = 0;
-	qmi_auth_req_ptr->authentication_data.context = UIM_AUTH_CONTEXT_3G_SEC_V01 ;
+	qmi_auth_req_ptr->authentication_data.context =
+					UIM_AUTH_CONTEXT_3G_SEC_V01;
 
 	/*
 		From 3GPP TS 31.102
@@ -397,94 +386,107 @@ Boolean qcom_wlan_eap_umts_auth(const unsigned char *_rand,
 			data[18-33] AUTN value
 	*/
 
-	qmi_auth_req_ptr->authentication_data.data_len = AKA_RAND_LEN + AKA_AUTN_LEN +2;
+	qmi_auth_req_ptr->authentication_data.data_len = AKA_RAND_LEN + AKA_AUTN_LEN + 2;
 
-	qmi_auth_req_ptr->authentication_data.data[0]  = AKA_RAND_LEN;
-	memcpy(qmi_auth_req_ptr->authentication_data.data+1,_rand,AKA_RAND_LEN);
-	qmi_auth_req_ptr->authentication_data.data[AKA_RAND_LEN +1]  = AKA_AUTN_LEN;
-	memcpy((qmi_auth_req_ptr->authentication_data.data+AKA_RAND_LEN+2),autn,AKA_AUTN_LEN);
+	qmi_auth_req_ptr->authentication_data.data[0] = AKA_RAND_LEN;
+	memcpy(qmi_auth_req_ptr->authentication_data.data + 1, _rand,
+	       AKA_RAND_LEN);
+	qmi_auth_req_ptr->authentication_data.data[AKA_RAND_LEN + 1] = AKA_AUTN_LEN;
+	memcpy((qmi_auth_req_ptr->authentication_data.data + AKA_RAND_LEN + 2),
+		autn, AKA_AUTN_LEN);
 
 	qmi_err_code = qmi_client_send_msg_sync(uim.qmi_uim_svc_client_ptr,
-					QMI_UIM_AUTHENTICATE_REQ_V01,
-					(void *)qmi_auth_req_ptr,
-					sizeof(*qmi_auth_req_ptr),
-					(void *)qmi_auth_resp_ptr,
-					sizeof(*qmi_auth_resp_ptr),
-					WPA_UIM_QMI_DEFAULT_TIMEOUT);
-
-	if (QMI_NO_ERR == qmi_err_code) {
-		if (qmi_auth_resp_ptr->content_valid)
-		{
-			len  = qmi_auth_resp_ptr->content_len;
-			buf  = qmi_auth_resp_ptr->content;
-
-			wpa_printf(MSG_DEBUG,"Content is valid \n");
-			wpa_hexdump(MSG_DEBUG, "SCARD: UMTS auth ", buf, len);
-			/*
-				From supplicant
-			*/
-			wpa_hexdump(MSG_DEBUG, "SCARD: UMTS get response result", buf, len);
-			if (len >= 2 + AKA_AUTS_LEN && buf[0] == 0xdc &&
-					buf[1] == AKA_AUTS_LEN) {
-				wpa_printf(MSG_DEBUG, "SCARD: UMTS Synchronization-Failure");
-				os_memcpy(auts, buf + 2, AKA_AUTS_LEN);
-				wpa_hexdump(MSG_DEBUG, "SCARD: AUTS", auts, AKA_AUTS_LEN);
-				qmi_status =FALSE;
-			} else if (len >= 6 + IK_LEN + CK_LEN && buf[0] == 0xdb) {
-				pos = buf + 1;
-				end = buf + len;
-
-				/* RES */
-				if (pos[0] > RES_MAX_LEN || pos + pos[0] > end) {
-					wpa_printf(MSG_DEBUG, "SCARD: Invalid RES");
-					qmi_status =FALSE;
-				}
-				*res_len = *pos++;
-				os_memcpy(res, pos, *res_len);
-				pos += *res_len;
-				wpa_hexdump(MSG_DEBUG, "SCARD: RES", res, *res_len);
-
-				/* CK */
-				if (pos[0] != CK_LEN || pos + CK_LEN > end) {
-					wpa_printf(MSG_DEBUG, "SCARD: Invalid CK");
-					qmi_status =FALSE;
-				}
-				pos++;
-				os_memcpy(ck, pos, CK_LEN);
-				pos += CK_LEN;
-				wpa_hexdump(MSG_DEBUG, "SCARD: CK", ck, CK_LEN);
-
-				/* IK */
-				if (pos[0] != IK_LEN || pos + IK_LEN > end) {
-					wpa_printf(MSG_DEBUG, "SCARD: Invalid IK");
-					qmi_status =FALSE;
-				}
-				pos++;
-				os_memcpy(ik, pos, IK_LEN);
-				pos += IK_LEN;
-				wpa_hexdump(MSG_DEBUG, "SCARD: IK", ik, IK_LEN);
-
-				qmi_status =TRUE;
-			}
-		}
-		else
-		{
-			wpa_printf(MSG_WARNING,"Content is invalid \n");
-			qmi_status =FALSE;
-		}
+						QMI_UIM_AUTHENTICATE_REQ_V01,
+						(void *)qmi_auth_req_ptr,
+						sizeof(*qmi_auth_req_ptr),
+						(void *)qmi_auth_resp_ptr,
+						sizeof(*qmi_auth_resp_ptr),
+						WPA_UIM_QMI_DEFAULT_TIMEOUT);
+	if (qmi_err_code != QMI_NO_ERR) {
+		wpa_printf(MSG_WARNING, "SCARD: Unable to get UMTS auth from"
+			   "UIM service qmi_err_code = %x", qmi_err_code);
+		qmi_ret = -1;
+		goto fail_umts_auth;
 	}
+
+	if (qmi_auth_resp_ptr->content_valid == 0) {
+		wpa_printf(MSG_WARNING, "SCARD: UMTS auth content is invalid");
+		qmi_ret = -1;
+		goto fail_umts_auth;
+	}
+
+	len = qmi_auth_resp_ptr->content_len;
+	buf = qmi_auth_resp_ptr->content;
+
+	wpa_printf(MSG_EXCESSIVE,"SCARD: UMTS auth content is valid");
+	wpa_hexdump(MSG_DEBUG, "SCARD: UMTS auth response result", buf, len);
+
+	if ((len >= 2 + AKA_AUTS_LEN) && (buf[0] == 0xdc) &&
+	    (buf[1] == AKA_AUTS_LEN)) {
+
+		wpa_printf(MSG_WARNING, "SCARD: UMTS Synchronization-Failure");
+		os_memcpy(auts, buf + 2, AKA_AUTS_LEN);
+		wpa_hexdump(MSG_WARNING, "SCARD: AUTS", auts, AKA_AUTS_LEN);
+
+		/*
+		 * Only when UMTS synchronization failure happens, propogate
+		 * error value of -2 all other cases return -1
+		 */
+		qmi_ret = -2;
+		goto fail_umts_auth;
+	} else if ((len >= 6 + IK_LEN + CK_LEN) && (buf[0] == 0xdb)) {
+		pos = buf + 1;
+		end = buf + len;
+
+		/* RES */
+		if ((pos[0] > RES_MAX_LEN) || (pos + pos[0] > end)) {
+			wpa_printf(MSG_WARNING, "SCARD: UMTS auth"
+				   "invalid RES");
+			qmi_ret = -1;
+			goto fail_umts_auth;
+		}
+
+		*res_len = *pos++;
+		os_memcpy(res, pos, *res_len);
+		pos += *res_len;
+		wpa_hexdump(MSG_DEBUG, "SCARD: RES", res, *res_len);
+
+		/* CK */
+		if ((pos[0] != CK_LEN) || (pos + CK_LEN > end)) {
+			wpa_printf(MSG_WARNING, "SCARD: Invalid CK");
+			qmi_ret = -1;
+			goto fail_umts_auth;
+		}
+
+		pos++;
+		os_memcpy(ck, pos, CK_LEN);
+		pos += CK_LEN;
+		wpa_hexdump(MSG_DEBUG, "SCARD: CK", ck, CK_LEN);
+
+		/* IK */
+		if ((pos[0] != IK_LEN) || (pos + IK_LEN > end)) {
+			wpa_printf(MSG_WARNING, "SCARD: Invalid IK");
+			qmi_ret = -1;
+			goto fail_umts_auth;
+		}
+
+		pos++;
+		os_memcpy(ik, pos, IK_LEN);
+		pos += IK_LEN;
+		wpa_hexdump(MSG_DEBUG, "SCARD: IK", ik, IK_LEN);
+	}
+
+fail_umts_auth:
+
 	/* Free the allocated read request buffer */
-	if (qmi_auth_req_ptr) {
+	if (qmi_auth_req_ptr)
 		free(qmi_auth_req_ptr);
-		qmi_auth_req_ptr = NULL;
-	}
 
 	/* Free the allocated read response buffer */
-	if (qmi_auth_resp_ptr) {
+	if (qmi_auth_resp_ptr)
 		free(qmi_auth_resp_ptr);
-		qmi_auth_resp_ptr = NULL;
-	}
-	return qmi_status;
+
+	return qmi_ret;
 }
 
 Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, unsigned char *kc)
@@ -510,10 +512,9 @@ Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, 
 		wpa_printf(MSG_WARNING,
 			"Couldn't allocate memory for qmi_read_trans_resp_ptr !\n");
 
-		if (qmi_auth_req_ptr) {
+		if (qmi_auth_req_ptr)
 			free(qmi_auth_req_ptr);
-			qmi_auth_req_ptr = NULL;
-		}
+
 		return FALSE;
 	}
 
@@ -605,16 +606,13 @@ Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, 
 
 	}
 	/* Free the allocated read request buffer */
-	if (qmi_auth_req_ptr) {
+	if (qmi_auth_req_ptr)
 		free(qmi_auth_req_ptr);
-		qmi_auth_req_ptr = NULL;
-	}
 
 	/* Free the allocated read response buffer */
-	if (qmi_auth_resp_ptr) {
+	if (qmi_auth_resp_ptr)
 		free(qmi_auth_resp_ptr);
-		qmi_auth_resp_ptr = NULL;
-	}
+
 	return qmi_status;
 }
 
@@ -793,16 +791,12 @@ Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity, int *identity_len)
 fail_imsi_read:
 
 	/* Free the allocated read request buffer */
-	if (qmi_read_trans_req_ptr) {
+	if (qmi_read_trans_req_ptr)
 		free(qmi_read_trans_req_ptr);
-		qmi_read_trans_req_ptr = NULL;
-	}
 
 	/* Free the allocated read response buffer */
-	if (qmi_read_trans_resp_ptr) {
+	if (qmi_read_trans_resp_ptr)
 		free(qmi_read_trans_resp_ptr);
-		qmi_read_trans_resp_ptr = NULL;
-	}
 
 	if (imsi != NULL)
 		free(imsi);
@@ -811,62 +805,75 @@ fail_imsi_read:
 } /* qmi_read_card_imsi */
 
 
-int qcom_wlan_eap_init(struct scard_data *scard,scard_sim_type sim_type)
+int qcom_wlan_eap_init(struct scard_data *scard, scard_sim_type sim_type)
 {
 	qmi_client_error_type rc;
 	int i;
 
 	/* Initialize the qmi datastructure(Once per process ) */
 	qmi_handle = qmi_init(NULL, NULL);
-	if (qmi_handle < 0)
-	{
-		wpa_printf(MSG_WARNING,"qmi message library not initialzed.");
+
+	if (qmi_handle < 0) {
+		wpa_printf(MSG_WARNING, "qmi message library not initialized");
 		return qmi_handle;
 	}
 
 	qp_uim_service_object = uim_get_service_object_v01();
-	if(qp_uim_service_object == NULL) {
-			wpa_printf(MSG_WARNING," Error: UIM service object is NULL \n");
-			return -1;
+
+	if (qp_uim_service_object == NULL) {
+
+		wpa_printf(MSG_WARNING, "Error: UIM service object is NULL");
+
+		if (qmi_handle >= 0)
+			qmi_release(qmi_handle);
+
+		return -1;
 	}
 
-	/* Initialize a QMI UIM connection to first QMI control port */
+	/**
+	 * Initialize a QMI UIM connection to first QMI control port
+	 * qo_uim_service_object is defined in library header
+	 */
+
 	rc = qmi_client_init(QMI_PORT_RMNET_0,
-				qp_uim_service_object,           // Defined in the  generated header file
-				NULL,
-				qp_uim_service_object,
-				&uim.qmi_uim_svc_client_ptr);
-	if (rc != QMI_NO_ERR)
-	{
-		if (qmi_handle >=0 )
-		{
-				qmi_release(qmi_handle);
-		}
-		wpa_printf(MSG_WARNING,"Client is not initialized | Error: connection not Initialized. Error Code:%d\n",rc);
+			     qp_uim_service_object,
+			     NULL,
+			     qp_uim_service_object,
+			     &uim.qmi_uim_svc_client_ptr);
+
+	if (rc != QMI_NO_ERR) {
+
+		if (qmi_handle >= 0)
+			qmi_release(qmi_handle);
+
+		wpa_printf(MSG_WARNING, "QMI Client is not initialized,"
+			   " Error Code : %d", rc);
 		return rc;
 	}
-	else
-	{
-		if(!qcom_wlan_eap_read_card_status(scard,sim_type)){
-			wpa_printf(MSG_DEBUG,"Client not initialized \n");
+	else {
+		if (!qcom_wlan_eap_read_card_status(scard, sim_type)) {
+			wpa_printf(MSG_WARNING, "Read card status failure");
 			return -1;
 		}
-		else
-			wpa_printf(MSG_DEBUG,"Client initialized \n");
 	}
+
+	wpa_printf(MSG_DEBUG, "Read card status pass");
 
 	return 0;
 }
 
 int qcom_wlan_eap_deinit()
 {
-	int ret=0;
+	int ret = 0;
 
-	ret = qmi_release(qmi_handle);
-	if(ret != -1){
-		wpa_printf(MSG_INFO, "qcom_wlan_eap_deinit Deinitialzed\n");
-		return 0;
-	}
-	else
+	if (qmi_handle >= 0)
+		ret = qmi_release(qmi_handle);
+
+	if (ret == -1) {
+		wpa_printf(MSG_WARNING, "%s not Deinitialized", __func__);
 		return -1;
+	}
+
+	wpa_printf(MSG_INFO, "%s Deinitialized", __func__);
+	return 0;
 }

@@ -50,17 +50,22 @@
 /*qmi message library handle*/
 #define QMI_INVALID_CLIENT_HANDLE -1
 
-typedef enum { SCARD_GSM_SIM=1, SCARD_USIM, SCARD_NOT_SUPPORTED } sim_types;
+typedef enum {
+	SCARD_GSM_SIM=1,
+	SCARD_USIM,
+	SCARD_NOT_SUPPORTED
+} sim_types;
 
 struct scard_data {
 	sim_types sim_type;
 	int pin1_required;
 };
 
-Boolean qcom_wlan_eap_umts_auth(const unsigned char *_rand,
-		    const unsigned char *autn,
-		    unsigned char *res, size_t *res_len,
-		    unsigned char *ik, unsigned char *ck, unsigned char *auts);
+int qcom_wlan_eap_umts_auth(const unsigned char *_rand,
+			    const unsigned char *autn,
+			    unsigned char *res, size_t *res_len,
+			    unsigned char *ik, unsigned char *ck,
+			    unsigned char *auts);
 Boolean qcom_wlan_eap_gsm_auth(const unsigned char *_rand, unsigned char *sres, unsigned char *kc);
 Boolean qcom_wlan_eap_read_card_imsi(unsigned char *identity, int *identity_len);
 int qcom_wlan_eap_init(struct scard_data *scard,scard_sim_type sim_type);
