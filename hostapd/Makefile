@@ -865,6 +865,17 @@ install: all
 	mkdir -p $(DESTDIR)/usr/bin
 	for i in $(ALL); do cp -f $$i $(DESTDIR)/usr/bin/$$i; done
 
+	mkdir -p $(DESTDIR)/etc
+ifdef CONFIG_DRIVER_AR6000
+	install -m 0644 config/ar6k-ap-all.conf $(DESTDIR)/etc/AR6003_hostapd.conf
+	install -m 0644 config/ar6k-ap1-all.conf $(DESTDIR)/etc/AR6003_AP1_hostapd.conf
+endif
+ifdef CONFIG_DRIVER_NL80211
+	install -m 0644 config/ath6kl-ap-all.conf $(DESTDIR)/etc/AR6004_hostapd.conf
+	install -m 0644 config/ath6kl-ap1-all.conf $(DESTDIR)/etc/AR6004_AP1_hostapd.conf
+	ln -s /etc/AR6004_hostapd.conf $(DESTDIR)/etc/hostapd.conf
+endif
+
 ../src/drivers/build.hostapd:
 	@if [ -f ../src/drivers/build.wpa_supplicant ]; then \
         $(MAKE) -C ../src/wps clean; \
