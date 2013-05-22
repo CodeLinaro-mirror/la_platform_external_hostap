@@ -54,6 +54,7 @@ $(DESTDIR)$(BINDIR)/%: %
 
 install: $(addprefix $(DESTDIR)$(BINDIR)/,$(BINALL))
 	$(MAKE) -C ../src install
+	install -D -m 0644 examples/wpa_supplicant.conf $(DESTDIR)/etc/wpa_supplicant.conf
 
 ifdef CONFIG_FIPS
 CONFIG_NO_RANDOM_POOL=
