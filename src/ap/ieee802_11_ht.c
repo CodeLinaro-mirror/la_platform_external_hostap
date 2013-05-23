@@ -339,6 +339,16 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 			isht_allowed = 0;
 		}
 
+		if (bc_ie->coex_param & WLAN_20_40_BSS_COEX_40MHZ_INTOL) {
+			hostapd_logger(hapd, mgmt->sa,
+					HOSTAPD_MODULE_IEEE80211,
+					HOSTAPD_LEVEL_DEBUG,
+					"40 Mhz intolerant bit "
+					" is set in BSS coexistence "
+					"information field");
+			isht_allowed = 0;
+		}
+
 		if (ic_report && (ic_report->element_id ==
 					WLAN_EID_20_40_BSS_INTOLERANT)) {
 		/* Going through the channel report to find any bss are
