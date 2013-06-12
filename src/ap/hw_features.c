@@ -705,6 +705,7 @@ int hostapd_check_ht_capab(struct hostapd_iface *iface)
 int hostapd_select_hw_mode(struct hostapd_iface *iface)
 {
 	int i, j, ok;
+	int pri_chan_flag = 0;
 
 	if (iface->num_hw_features < 1)
 		return -1;
@@ -747,11 +748,50 @@ int hostapd_select_hw_mode(struct hostapd_iface *iface)
 					   chan->flag & HOSTAPD_CHAN_RADAR ?
 					   " RADAR" : "");
 			} else {
+				pri_chan_flag = chan->flag;
 				ok = 1;
 				break;
 			}
 		}
 	}
+	if (iface->conf->secondary_channel > 0) {
+		if (pri_chan_flag & HOSTAPD_CHAN_HT40PLUS) {
+			int sec_chan = iface->conf->channel +
+				iface->conf->secondary_channel * 4;
+			iface->conf->secondary_channel = 0;
+			iface->conf->ht_capab &=
+				~HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET;
+			hostapd_logger(iface->bss[0], NULL,
+					HOSTAPD_MODULE_IEEE80211,
+					HOSTAPD_LEVEL_WARNING,
+					"Configured HT40 secondary channel "
+					"(%d) not found from the channel list "
+					"of current mode (%d) %s,\nSwitching to"
+					" HT 20MHz operatin mode",
+					sec_chan, iface->current_mode->mode,
+					hostapd_hw_mode_txt(
+						iface->current_mode->mode));
+		}
+	} else if (iface->conf->secondary_channel < 0) {
+		if (pri_chan_flag & HOSTAPD_CHAN_HT40MINUS) {
+			int sec_chan = iface->conf->channel +
+				iface->conf->secondary_channel * 4;
+			iface->conf->secondary_channel = 0;
+			iface->conf->ht_capab &=
+				~HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET;
+			hostapd_logger(iface->bss[0], NULL,
+					HOSTAPD_MODULE_IEEE80211,
+					HOSTAPD_LEVEL_WARNING,
+					"Configured HT40 secondary channel "
+					"(%d) not found from the channel list "
+					"of current mode (%d) %s,\nSwitching to"
+					" HT 20MHZ operation",
+					sec_chan, iface->current_mode->mode,
+					hostapd_hw_mode_txt(
+						iface->current_mode->mode));
+		}
+	}
+
 	if (ok && iface->conf->secondary_channel) {
 		int sec_ok = 0;
 		int sec_chan = iface->conf->channel +
