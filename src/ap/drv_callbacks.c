@@ -710,83 +710,6 @@ static void hostapd_event_eapol_rx(struct hostapd_data *hapd, const u8 *src,
 	ieee802_1x_receive(hapd, src, data, data_len);
 }
 
-static int hostapd_iface_enable(struct hostapd_iface *hapd_iface)
-{
-	const struct wpa_driver_ops *driver;
-	void *drv_priv;
-
-	if (hapd_iface == NULL)
-		return -1;
-
-	driver = hapd_iface->bss[0]->driver;
-	drv_priv = hapd_iface->bss[0]->drv_priv;
-
-	if (driver && driver->hapd_deinit && drv_priv) {
-		driver->hapd_deinit(drv_priv);
-		hapd_iface->bss[0]->drv_priv = NULL;
-	}
-
-	if (hapd_iface->interfaces == NULL ||
-	    hapd_iface->interfaces->driver_init == NULL ||
-	    hapd_iface->interfaces->driver_init(hapd_iface) ||
-	    hostapd_setup_interface(hapd_iface)) {
-		hostapd_interface_deinit_free(hapd_iface);
-		return -1;
-	}
-
-	return 0;
-}
-
-static int hostapd_iface_disable(struct hostapd_iface *hapd_iface)
-{
-	size_t j;
-	struct hostapd_bss_config *bss;
-	const struct wpa_driver_ops *driver;
-	void *drv_priv;
-
-	if (hapd_iface == NULL)
-		return -1;
-
-	bss = hapd_iface->bss[0]->conf;
-
-	for (j = 0; j < hapd_iface->num_bss; j++) {
-		struct hostapd_data *hapd = hapd_iface->bss[j];
-		hostapd_free_stas(hapd);
-		hostapd_flush_old_stations(hapd, WLAN_REASON_DEAUTH_LEAVING);
-		hostapd_clear_wep(hapd);
-		hostapd_free_hapd_data(hapd);
-	}
-
-	hostapd_cleanup_iface_partial(hapd_iface);
-
-	bss->wpa = 0;
-	bss->wpa_key_mgmt = -1;
-	bss->wpa_pairwise = -1;
-
-	return 0;
-
-}
-
-static void hostapd_event_interface_status(struct hostapd_data *hapd,
-					   union wpa_event_data *data)
-{
-	struct hostapd_iface *hapd_iface = hapd->iface;
-
-	switch (data->interface_status.ievent) {
-		case EVENT_INTERFACE_ADDED:
-			if (hostapd_iface_enable(hapd_iface))
-				wpa_printf(MSG_ERROR, "hostapd interface add"
-					   "failed");
-			break;
-		case EVENT_INTERFACE_REMOVED:
-			if (hostapd_iface_disable(hapd_iface))
-				wpa_printf(MSG_ERROR, "hostapd interface remove"
-					   "failed");
-			break;
-	}
-
-}
-
 
 void wpa_supplicant_event(void *ctx, enum wpa_event_type event,
 			  union wpa_event_data *data)
@@ -918,9 +841,6 @@ void wpa_supplicant_event(void *ctx, enum wpa_event_type event,
 		hostapd_event_ch_switch(hapd, data->ch_switch.freq,
 					data->ch_switch.ht_enabled,
 					data->ch_switch.ch_offset);
-		break;
-	case EVENT_INTERFACE_STATUS:
-		hostapd_event_interface_status(hapd, data);
 		break;
 	default:
 		wpa_printf(MSG_DEBUG, "Unknown event %d", event);

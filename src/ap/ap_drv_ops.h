@@ -104,10 +104,6 @@ int hostapd_sta_assoc(struct hostapd_data *hapd, const u8 *addr,
 		      int reassoc, u16 status, const u8 *ie, size_t len);
 int hostapd_add_tspec(struct hostapd_data *hapd, const u8 *addr,
 		      u8 *tspec_ie, size_t tspec_ielen);
-int hostapd_flush_old_stations(struct hostapd_data *hapd, u16 reason);
-void hostapd_clear_wep(struct hostapd_data *hapd);
-void hostapd_free_hapd_data(struct hostapd_data *hapd);
-void hostapd_cleanup_iface_partial(struct hostapd_iface *iface);
 
 
 #include "drivers/driver.h"
