@@ -39,6 +39,7 @@ extern int ar6000_set_max_num_sta(void *priv, const u8 num_sta);
 extern struct wpa_driver_ops wpa_driver_ar6000_ops;
 #endif
 
+static int hostapd_flush_old_stations(struct hostapd_data *hapd, u16 reason);
 static int hostapd_setup_encryption(char *iface, struct hostapd_data *hapd);
 static int hostapd_broadcast_wep_clear(struct hostapd_data *hapd);
 
@@ -237,7 +238,7 @@ static int hostapd_broadcast_wep_set(struct hostapd_data *hapd)
 }
 
 
-void hostapd_free_hapd_data(struct hostapd_data *hapd)
+static void hostapd_free_hapd_data(struct hostapd_data *hapd)
 {
 	iapp_deinit(hapd->iapp);
 	hapd->iapp = NULL;
@@ -311,7 +312,7 @@ static void hostapd_cleanup_iface_pre(struct hostapd_iface *iface)
 }
 
 
-void hostapd_cleanup_iface_partial(struct hostapd_iface *iface)
+static void hostapd_cleanup_iface_partial(struct hostapd_iface *iface)
 {
 	hostapd_free_hw_features(iface->hw_features, iface->num_hw_features);
 	iface->hw_features = NULL;
@@ -342,7 +343,7 @@ static void hostapd_cleanup_iface(struct hostapd_iface *iface)
 }
 
 
-void hostapd_clear_wep(struct hostapd_data *hapd)
+static void hostapd_clear_wep(struct hostapd_data *hapd)
 {
 	if (hapd->drv_priv) {
 		hostapd_set_privacy(hapd, 0);
@@ -387,7 +388,7 @@ static int hostapd_setup_encryption(char *iface, struct hostapd_data *hapd)
 }
 
 
-int hostapd_flush_old_stations(struct hostapd_data *hapd, u16 reason)
+static int hostapd_flush_old_stations(struct hostapd_data *hapd, u16 reason)
 {
 	int ret = 0;
 	u8 addr[ETH_ALEN];
