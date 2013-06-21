@@ -932,6 +932,8 @@ static int setup_interface(struct hostapd_iface *iface)
 			return 0;
 		}
 	}
+
+	hostapd_set_acl(hapd);
 	return hostapd_setup_interface_complete(iface, 0);
 }
 
@@ -1034,8 +1036,6 @@ int hostapd_setup_interface_complete(struct hostapd_iface *iface, int err)
 	}
 #endif
 
-
-	hostapd_set_acl(hapd);
 
 	if (hostapd_driver_commit(hapd) < 0) {
 		wpa_printf(MSG_ERROR, "%s: Failed to commit driver "

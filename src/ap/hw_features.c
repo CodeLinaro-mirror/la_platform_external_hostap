@@ -674,7 +674,7 @@ int hostapd_check_ht_capab(struct hostapd_iface *iface)
 	int ret;
 	if((iface->conf->auto_chan_select >= HOSTAPD_AP_ACS_NORMAL &&
 		iface->conf->auto_chan_select < NUM_HOSTAPD_AP_ACS_TYPES)
-							&& (!iface->freq)){
+		&& (!iface->freq) && iface->conf->secondary_channel != 0) {
 		/* by pass obss scan in case of ACS*/
 		hostapd_setup_interface_complete(iface, 0);
 	} else {
