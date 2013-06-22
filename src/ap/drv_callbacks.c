@@ -398,8 +398,10 @@ void hostapd_event_ch_switch(struct hostapd_data *hapd, int freq, int ht,
 	hapd->iconf->ieee80211n = ht;
 	hapd->iconf->secondary_channel = offset;
 
-	if((hapd->iface->conf->auto_chan_select >= HOSTAPD_AP_ACS_NORMAL &&
-		hapd->iface->conf->auto_chan_select < NUM_HOSTAPD_AP_ACS_TYPES)){
+	if((ht) && (hapd->iface->conf->auto_chan_select >= 
+			HOSTAPD_AP_ACS_NORMAL && 
+			hapd->iface->conf->auto_chan_select < 
+			NUM_HOSTAPD_AP_ACS_TYPES)){
 		hostapd_check_ht_capab(hapd->iface);
 		wpa_printf(MSG_DEBUG, "Channel : %d", channel);
 		wpa_printf(MSG_DEBUG, "offset : %d", offset);
