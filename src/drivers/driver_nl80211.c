@@ -5599,6 +5599,14 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 
 	if (params->auto_chan_select) {
 		NLA_PUT_U8(msg, NL80211_ATTR_ACS, params->auto_chan_select);
+
+		if (params->ht_opmode >= 0) {
+			NLA_PUT_U32(msg, NL80211_ATTR_WIPHY_CHANNEL_TYPE,
+					NL80211_CHAN_HT20);
+		} else {
+			NLA_PUT_U32(msg, NL80211_ATTR_WIPHY_CHANNEL_TYPE,
+					NL80211_CHAN_NO_HT);
+		}
 	}
 
 	ret = send_and_recv_msgs(drv, msg, NULL, NULL);
