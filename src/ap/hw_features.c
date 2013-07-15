@@ -546,6 +546,7 @@ static void ieee80211n_scan_channels_2g4(struct hostapd_iface *iface,
 static int ieee80211n_check_40mhz(struct hostapd_iface *iface)
 {
 	struct wpa_driver_scan_params params;
+	int ret = 0;
 
 	if (!iface->conf->secondary_channel)
 		return 0; /* HT40 not used */
@@ -555,11 +556,20 @@ static int ieee80211n_check_40mhz(struct hostapd_iface *iface)
 	os_memset(&params, 0, sizeof(params));
 	if (iface->current_mode->mode == HOSTAPD_MODE_IEEE80211G)
 		ieee80211n_scan_channels_2g4(iface, &params);
-	if (hostapd_driver_scan(iface->bss[0], &params) < 0) {
-		wpa_printf(MSG_ERROR, "Failed to request a scan of "
-			   "neighboring BSSes");
-		os_free(params.freqs);
-		return -1;
+	ret = hostapd_driver_scan(iface->bss[0], &params);
+	if (ret < 0) {
+		if (ret == -EBUSY) {
+			sleep(1);
+			wpa_printf(MSG_ERROR, "Failed to request a scan of "
+					"neighboring BSSes scanning again"
+					"ret=%d (%s)", ret, strerror(-ret));
+			ieee80211n_check_40mhz(iface);
+		} else {
+			wpa_printf(MSG_ERROR, "Failed to request a scan of "
+			   "neighboring BSSes ret=%d(%s)", ret, strerror(-ret));
+			os_free(params.freqs);
+			return -1;
+		}
 	}
 	os_free(params.freqs);
 
