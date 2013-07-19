@@ -3615,7 +3615,13 @@ static int wpa_driver_nl80211_scan(void *priv,
 	if (ret) {
 		wpa_printf(MSG_DEBUG, "nl80211: Scan trigger failed: ret=%d "
 			   "(%s)", ret, strerror(-ret));
-#ifdef HOSTAPD
+#if defined(HOSTAPD) && !defined(CONFIG_HT2040_COEX)
+		/* For HT2040 Coex, scan will be done after AP bring-up so
+		 * removing this part of code as this brings down the interface
+		 * if the scan request fails which inturn stops the AP. As this
+		 * is done for mac80211 and ath6kl supports the scan in ap so
+		 * removing this part of the code for now
+		 */
 		if (is_ap_interface(drv->nlmode)) {
 			/*
 			 * mac80211 does not allow scan requests in AP mode, so
