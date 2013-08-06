@@ -5614,6 +5614,10 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		}
 	}
 
+	if (params->require_ht) {
+		NLA_PUT_U8(msg, NL80211_ATTR_REQUIRE_HT, params->require_ht);
+	}
+
 	ret = send_and_recv_msgs(drv, msg, NULL, NULL);
 	if (ret) {
 		wpa_printf(MSG_DEBUG, "nl80211: Beacon set failed: %d (%s)",
