@@ -1540,7 +1540,6 @@ void wpa_supplicant_associate(struct wpa_supplicant *wpa_s,
 	params.drop_unencrypted = use_crypt;
 
 #ifdef CONFIG_IEEE80211W
-	params.mgmt_frame_protection = ssid->ieee80211w;
 	if (ssid->ieee80211w != NO_MGMT_FRAME_PROTECTION && bss) {
 		const u8 *rsn = wpa_bss_get_ie(bss, WLAN_EID_RSN);
 		struct wpa_ie_data ie;
@@ -1553,6 +1552,7 @@ void wpa_supplicant_associate(struct wpa_supplicant *wpa_s,
 				MGMT_FRAME_PROTECTION_REQUIRED;
 		}
 	}
+	params.mgmt_frame_protection = ssid->ieee80211w;
 #endif /* CONFIG_IEEE80211W */
 
 	params.p2p = ssid->p2p_group;
