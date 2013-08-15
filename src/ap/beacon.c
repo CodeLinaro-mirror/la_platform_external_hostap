@@ -729,6 +729,10 @@ void ieee802_11_set_beacon(struct hostapd_data *hapd)
 		params.ht_capab = hapd->iconf->ht_capab;
 	}
 
+	if ((params.ht_opmode >= 0) && (hapd->iconf->require_ht)) {
+		params.require_ht = hapd->iconf->require_ht;
+	}
+
 	params.auto_chan_select = hapd->iconf->auto_chan_select;
 	params.max_num_sta = hapd->conf->max_num_sta;
 
