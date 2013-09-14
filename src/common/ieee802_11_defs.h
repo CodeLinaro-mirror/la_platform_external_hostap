@@ -983,6 +983,8 @@ enum wifi_display_subelem {
 #define WLAN_AKM_SUITE_8021X		0x000FAC01
 #define WLAN_AKM_SUITE_PSK		0x000FAC02
 
+#define WLAN_AKM_SUITE_8021X_SHA256            0x000FAC05
+#define WLAN_AKM_SUITE_PSK_SHA256              0x000FAC06
 
 /* IEEE 802.11v - WNM Action field values */
 enum wnm_action {

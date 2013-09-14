@@ -2536,10 +2536,12 @@ enum nl80211_key_type {
 /**
  * enum nl80211_mfp - Management frame protection state
  * @NL80211_MFP_NO: Management frame protection not used
+ * @NL80211_MFP_OPTIONAL: Management frame protection enabled, but not required
  * @NL80211_MFP_REQUIRED: Management frame protection required
  */
 enum nl80211_mfp {
 	NL80211_MFP_NO,
+	NL80211_MFP_OPTIONAL,
 	NL80211_MFP_REQUIRED,
 };
 
