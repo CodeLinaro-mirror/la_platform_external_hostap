@@ -880,6 +880,7 @@ static void wpa_driver_nl80211_event_rtm_newlink(void *ctx,
 	struct rtattr *attr;
 	u32 brid = 0;
 	char namebuf[IFNAMSIZ];
+	int bridge_oper = 0;
 
 	drv = nl80211_find_drv(global, ifi->ifi_index, buf, len);
 	if (!drv) {
@@ -887,6 +888,9 @@ static void wpa_driver_nl80211_event_rtm_newlink(void *ctx,
 			   "ifindex %d", ifi->ifi_index);
 		return;
 	}
+
+	if (ifi->ifi_family == AF_BRIDGE)
+		bridge_oper = 1;
 
 	wpa_printf(MSG_DEBUG, "RTM_NEWLINK: operstate=%d ifi_flags=0x%x "
 		   "(%s%s%s%s)",
@@ -955,7 +959,7 @@ static void wpa_driver_nl80211_event_rtm_newlink(void *ctx,
 	attr = (struct rtattr *) buf;
 	rta_len = RTA_ALIGN(sizeof(struct rtattr));
 	while (RTA_OK(attr, attrlen)) {
-		if (attr->rta_type == IFLA_IFNAME) {
+		if (attr->rta_type == IFLA_IFNAME && bridge_oper == 0) {
 			wpa_driver_nl80211_event_link(
 				drv,
 				((char *) attr) + rta_len,
@@ -997,7 +1001,8 @@ static void wpa_driver_nl80211_event_rtm_dellink(void *ctx,
 
 	rta_len = RTA_ALIGN(sizeof(struct rtattr));
 	while (RTA_OK(attr, attrlen)) {
-		if (attr->rta_type == IFLA_IFNAME) {
+		if (attr->rta_type == IFLA_IFNAME && ifi->ifi_family !=
+				AF_BRIDGE) {
 			wpa_driver_nl80211_event_link(
 				drv,
 				((char *) attr) + rta_len,
