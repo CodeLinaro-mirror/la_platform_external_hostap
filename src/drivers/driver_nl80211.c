@@ -6886,26 +6886,13 @@ skip_auth_type:
 	}
 
 	if (params->key_mgmt_suite == KEY_MGMT_802_1X ||
-	    params->key_mgmt_suite == KEY_MGMT_PSK
-#ifdef CONFIG_IEEE80211W
-	    || params->key_mgmt_suite == KEY_MGMT_802_1X_SHA256
-	    || params->key_mgmt_suite == KEY_MGMT_PSK_SHA256
-#endif
-	   ) {
+	    params->key_mgmt_suite == KEY_MGMT_PSK) {
 		int mgmt = WLAN_AKM_SUITE_PSK;
 
 		switch (params->key_mgmt_suite) {
 		case KEY_MGMT_802_1X:
 			mgmt = WLAN_AKM_SUITE_8021X;
 			break;
-#ifdef CONFIG_IEEE80211W
-		case KEY_MGMT_802_1X_SHA256:
-			mgmt = WLAN_AKM_SUITE_8021X_SHA256;
-			break;
-		case KEY_MGMT_PSK_SHA256:
-			mgmt = WLAN_AKM_SUITE_PSK_SHA256;
-			break;
-#endif /* CONFIG_IEEE80211W */
 		case KEY_MGMT_PSK:
 		default:
 			mgmt = WLAN_AKM_SUITE_PSK;
@@ -6913,16 +6900,6 @@ skip_auth_type:
 		}
 		NLA_PUT_U32(msg, NL80211_ATTR_AKM_SUITES, mgmt);
 	}
-
-#ifdef CONFIG_IEEE80211W
-	wpa_printf(MSG_DEBUG, "nl80211: MFP = %d ", params->mgmt_frame_protection);
-	if (params->mgmt_frame_protection == MGMT_FRAME_PROTECTION_REQUIRED)
-		NLA_PUT_U32(msg, NL80211_ATTR_USE_MFP, NL80211_MFP_REQUIRED);
-	else if (params->mgmt_frame_protection == MGMT_FRAME_PROTECTION_OPTIONAL)
-		NLA_PUT_U32(msg, NL80211_ATTR_USE_MFP, NL80211_MFP_OPTIONAL);
-	else if (params->mgmt_frame_protection == NO_MGMT_FRAME_PROTECTION)
-		NLA_PUT_U32(msg, NL80211_ATTR_USE_MFP, NL80211_MFP_NO);
-#endif /* CONFIG_IEEE80211W */
 
 	if (params->disable_ht)
 		NLA_PUT_FLAG(msg, NL80211_ATTR_DISABLE_HT);
@@ -7082,10 +7059,6 @@ static int wpa_driver_nl80211_associate(
 #ifdef CONFIG_IEEE80211W
 	if (params->mgmt_frame_protection == MGMT_FRAME_PROTECTION_REQUIRED)
 		NLA_PUT_U32(msg, NL80211_ATTR_USE_MFP, NL80211_MFP_REQUIRED);
-	else if (params->mgmt_frame_protection == MGMT_FRAME_PROTECTION_OPTIONAL)
-		NLA_PUT_U32(msg, NL80211_ATTR_USE_MFP, NL80211_MFP_OPTIONAL);
-	else if (params->mgmt_frame_protection == NO_MGMT_FRAME_PROTECTION)
-		NLA_PUT_U32(msg, NL80211_ATTR_USE_MFP, NL80211_MFP_NO);
 #endif /* CONFIG_IEEE80211W */
 
 	NLA_PUT_FLAG(msg, NL80211_ATTR_CONTROL_PORT);
