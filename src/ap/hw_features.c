@@ -572,8 +572,22 @@ static int ieee80211n_check_40mhz(struct hostapd_iface *iface)
 	if (i == HT2040_COEX_SCAN_RETRY) {
 		wpa_printf(MSG_DEBUG, "Failed to request a scan in device, "
 				" Bringing up in HT 20 mode ");
-		hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1, NULL,
-				HT_OPMODE_SWITCH_TO_20);
+		iface->conf->secondary_channel = 0;
+		iface->conf->ht_capab &= ~HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET;
+		if(iface->conf->auto_chan_select >= HOSTAPD_AP_ACS_NORMAL
+			&& hapd->iface->conf->auto_chan_select <
+			NUM_HOSTAPD_AP_ACS_TYPES) {
+			/* In ACS case set_up interface is already done so only
+			 * set_bss to driver to fall to HT20 mode is enough
+			 * */
+			hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1, NULL,
+					HT_OPMODE_SWITCH_TO_20);
+		}
+		/* Here if we return 0 caller will take care of bringing in
+		 * HT20 mode.
+		 * */
+		os_free(params.freqs);
+		return 0;
 	}
 
 	os_free(params.freqs);
