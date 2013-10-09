@@ -443,6 +443,9 @@ void handle_probe_req(struct hostapd_data *hapd,
 	}
 #endif /* CONFIG_INTERWORKING */
 
+	if (!(hapd->iface->drv_flags & WPA_DRIVER_FLAGS_AP_MLME))
+		return;
+
 	/* TODO: verify that supp_rates contains at least one matching rate
 	 * with AP configuration */
 
