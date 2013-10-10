@@ -238,7 +238,7 @@ static int ieee80211n_allowed_ht40_channel_pair(struct hostapd_iface *iface)
 	if (!ok) {
 		wpa_printf(MSG_ERROR, "HT40 channel pair (%d, %d) not allowed",
 			   iface->conf->channel,
-			   iface->conf->secondary_channel);
+			   sec_chan);
 		return 0;
 	}
 
@@ -484,6 +484,12 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 	}
 
 	res = ieee80211n_allowed_ht40_channel_pair(iface);
+	if (!res) {
+		iface->conf->secondary_channel = 0;
+		iface->conf->ht_capab &=
+			~HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET;
+		wpa_printf(MSG_INFO, "Fallback to 20 MHz");
+	}
 
 #ifdef CONFIG_HT2040_COEX
 	if((iface->conf->auto_chan_select >= HOSTAPD_AP_ACS_NORMAL &&
@@ -496,7 +502,7 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 			}
 	} else {
 #endif
-		hostapd_setup_interface_complete(iface, !res);
+		hostapd_setup_interface_complete(iface, 0);
 #ifdef CONFIG_HT2040_COEX
 	}
 #endif
