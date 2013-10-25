@@ -509,7 +509,7 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 }
 
 
-static void ieee80211n_scan_channels_2g4(struct hostapd_iface *iface,
+static void ieee80211n_scan_channels(struct hostapd_iface *iface,
 					 struct wpa_driver_scan_params *params)
 {
 	int i, pos = 0;
@@ -546,8 +546,9 @@ static int ieee80211n_check_40mhz(struct hostapd_iface *iface)
 	wpa_printf(MSG_DEBUG, "Scan for neighboring BSSes prior to enabling "
 		   "40 MHz channel");
 	os_memset(&params, 0, sizeof(params));
-	if (iface->current_mode->mode == HOSTAPD_MODE_IEEE80211G)
-		ieee80211n_scan_channels_2g4(iface, &params);
+
+	ieee80211n_scan_channels(iface, &params);
+
 	do {
 		ret = hostapd_driver_scan(iface->bss[0], &params);
 		if (ret < 0) {
