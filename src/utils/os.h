@@ -474,6 +474,9 @@ char * os_strdup(const char *s);
 #ifndef os_strstr
 #define os_strstr(h, n) strstr((h), (n))
 #endif
+#ifndef os_strtok
+#define os_strtok(h, n) strtok((h), (n))
+#endif
 
 #ifndef os_snprintf
 #ifdef _MSC_VER
