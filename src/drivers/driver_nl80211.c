@@ -5612,6 +5612,11 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 			NLA_PUT_U32(msg, NL80211_ATTR_WIPHY_CHANNEL_TYPE,
 					NL80211_CHAN_NO_HT);
 		}
+
+		if (params->auto_chan_select == HOSTAPD_AP_ACS_USER_DEFINED) {
+			NLA_PUT_U32(msg, NL80211_ATTR_ACS_CHAN_MASK,
+					params->acs_chan_mask);
+		}
 	}
 
 	if (params->require_ht) {

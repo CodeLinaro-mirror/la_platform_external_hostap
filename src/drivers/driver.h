@@ -772,6 +772,7 @@ struct wpa_driver_ap_params {
 	u8 auto_chan_select;
 	u8 require_ht;
 	u32 max_num_sta;
+	u32 acs_chan_mask;
 };
 
 /**

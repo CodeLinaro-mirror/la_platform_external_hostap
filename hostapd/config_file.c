@@ -999,6 +999,53 @@ static int add_r1kh(struct hostapd_bss_config *bss, char *value)
 #endif /* CONFIG_IEEE80211R */
 
 
+
+static u32 hostapd_config_acs_chan_mask(struct hostapd_config *conf,
+		const char *acs_chan_mask)
+{
+	const char delimeter[2] = ",";
+	const char *token = os_strtok(acs_chan_mask, delimeter);
+
+	while (token != NULL) {
+		if (!os_strcmp(token, "0"))
+			conf->acs_chan_mask = 0;
+		else if (!os_strcmp(token, "1"))
+			conf->acs_chan_mask |= 1 << 0;
+		else if (!os_strcmp(token, "2"))
+			conf->acs_chan_mask |= 1 << 1;
+		else if (!os_strcmp(token, "3"))
+			conf->acs_chan_mask |= 1 << 2;
+		else if (!os_strcmp(token, "4"))
+			conf->acs_chan_mask |= 1 << 3;
+		else if (!os_strcmp(token, "5"))
+			conf->acs_chan_mask |= 1 << 4;
+		else if (!os_strcmp(token, "6"))
+			conf->acs_chan_mask |= 1 << 5;
+		else if (!os_strcmp(token, "7"))
+			conf->acs_chan_mask |= 1 << 6;
+		else if (!os_strcmp(token, "8"))
+			conf->acs_chan_mask |= 1 << 7;
+		else if (!os_strcmp(token, "9"))
+			conf->acs_chan_mask |= 1 << 8;
+		else if (!os_strcmp(token, "10"))
+			conf->acs_chan_mask |= 1 << 9;
+		else if (!os_strcmp(token, "11"))
+			conf->acs_chan_mask |= 1 << 10;
+		else if (!os_strcmp(token, "12"))
+			conf->acs_chan_mask |= 1 << 11;
+		else if (!os_strcmp(token, "13"))
+			conf->acs_chan_mask |= 1 << 12;
+		else {
+			conf->acs_chan_mask = 0xffff;
+			break;
+		}
+
+		token = os_strtok(NULL, delimeter);
+	}
+
+	return conf->acs_chan_mask;
+}
+
 #ifdef CONFIG_IEEE80211N
 static int hostapd_config_ht_capab(struct hostapd_config *conf,
 				   const char *capab)
@@ -1313,6 +1360,31 @@ static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 				return -1;
 			}
 		}
+	}
+
+	if (conf->auto_chan_select)
+		conf->channel = 0;
+	if (conf->acs_chan_mask &&
+			conf->auto_chan_select != HOSTAPD_AP_ACS_USER_DEFINED) {
+		wpa_printf(MSG_ERROR, "Invalid acs_chan_mask, it can only be"
+				" configured when auto_chan_select = 6(means"
+				" enabling oevrlapping ACS");
+		return -1;
+	}
+	if ((conf->ap_capab_wmode == AP_CAP_WMODE_11A) &&
+		(conf->auto_chan_select == HOSTAPD_AP_ACS_USER_DEFINED)) {
+		wpa_printf(MSG_ERROR, "Invalid auto_chan_select value, "
+				" Overlapping ACS can only be selected for g "
+				" mode wmode=2 \n");
+		return -1;
+	}
+
+	if (!conf->acs_chan_mask && conf->auto_chan_select ==
+			HOSTAPD_AP_ACS_USER_DEFINED) {
+		wpa_printf(MSG_INFO, "user defined acs is selected and "
+				"acs_chan_mask value is 0, so enabling ACS "
+				"for all the channels");
+		conf->acs_chan_mask = 0x1fff;
 	}
 
 	return 0;
@@ -2469,8 +2541,20 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 			} else {
 				wpa_printf(MSG_ERROR, "Line %d: invalid "
                                            "auto_chan_select %d (expected "
-                                           "1..3)", line, val);
+                                           "1..6)", line, val);
                                 errors++;
+			}
+		} else if (os_strcmp(buf, "acs_chan_list") == 0) {
+			u32 val = hostapd_config_acs_chan_mask(conf, pos);
+			if (val > 0x1fff) { /* 8192, because only till
+						      channel 13 (means only
+						      till bit 13) we can set
+						      channel mask*/
+				wpa_printf(MSG_INFO, "Invalid channel mask "
+						"value, channel mask can be "
+						"given only till channel 13\n"
+						"Line :: %d\n",line);
+				errors++;
 			}
 		} else if (os_strcmp(buf, "rts_threshold") == 0) {
 			conf->rts_threshold = atoi(pos);
