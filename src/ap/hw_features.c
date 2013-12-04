@@ -25,6 +25,7 @@
 #include "ap_config.h"
 #include "ap_drv_ops.h"
 #include "hw_features.h"
+#include "ieee802_11.h"
 
 void hostapd_free_hw_features(struct hostapd_hw_modes *hw_features,
 			      size_t num_hw_features)
@@ -455,6 +456,11 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 	struct wpa_scan_results *scan_res;
 	int oper40;
 	int res;
+#ifdef CONFIG_HT2040_COEX
+	struct hostapd_data *hapd = iface->bss[0];
+	unsigned int delay_time = OVERLAPPING_BSS_TRANS_DELAY_FACTOR *
+		hapd->iconf->obss_scan_interval;
+#endif
 
 	/* Check list of neighboring BSSes (from scan) to see whether 40 MHz is
 	 * allowed per IEEE Std 802.11-2012, 10.15.3.2 */
@@ -479,8 +485,19 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 			   iface->conf->channel,
 			   iface->conf->channel +
 			   iface->conf->secondary_channel * 4);
+#ifdef CONFIG_HT2040_COEX
+		hapd->secondary_ch = hapd->iconf->secondary_channel;
+		iface->conf->secondary_channel = 0;
+		if (iface->current_mode->mode == HOSTAPD_MODE_IEEE80211A)
+			iface->conf->ht_capab &=
+				~HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET;
+		eloop_cancel_timeout(ap_ht2040_timeout,	hapd, NULL);
+		eloop_register_timeout(delay_time, 0, ap_ht2040_timeout, hapd,
+				NULL);
+#else
 		iface->conf->secondary_channel = 0;
 		iface->conf->ht_capab &= ~HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET;
+#endif
 	}
 
 	res = ieee80211n_allowed_ht40_channel_pair(iface);
@@ -496,7 +513,6 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 		iface->conf->auto_chan_select < NUM_HOSTAPD_AP_ACS_TYPES)){
 			if (!oper40){
 				wpa_printf(MSG_INFO, "Fallback to 20 MHz");
-				struct hostapd_data *hapd = iface->bss[0];
 				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
 						NULL, HT_OPMODE_SWITCH_TO_20);
 			}
