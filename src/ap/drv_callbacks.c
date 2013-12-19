@@ -305,7 +305,12 @@ skip_wpa_check:
 				wpa_printf(MSG_INFO, "Forty MHz Intolerant"
 						" is set by STA " MACSTR
 						" in ASSOC REQ", MAC2STR(addr));
+				hapd->iconf->secondary_channel =
+					hapd->secondary_ch;
 				hapd->ht_40 = FALSE;
+				eloop_cancel_timeout(ap_ht2040_timeout, hapd,
+						NULL);
+				hapd->intolerant_client |= (1 << sta->aid);
 			}
 		}
 	}
@@ -354,6 +359,18 @@ void hostapd_notif_disassoc(struct hostapd_data *hapd, const u8 *addr)
 	wpa_auth_sm_event(sta->wpa_sm, WPA_DISASSOC);
 	sta->acct_terminate_cause = RADIUS_ACCT_TERMINATE_CAUSE_USER_REQUEST;
 	ieee802_1x_notify_port_enabled(sta->eapol_sm, 0);
+#ifdef CONFIG_HT2040_COEX
+	hapd->intolerant_client &= ~(1 << sta->aid);
+	if (!hapd->intolerant_client && (hapd->iconf->ht_capab &
+			HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET)) {
+		unsigned int delay_time = OVERLAPPING_BSS_TRANS_DELAY_FACTOR *
+				hapd->iconf->obss_scan_interval;
+		eloop_cancel_timeout(ap_ht2040_timeout, hapd, NULL);
+		eloop_register_timeout(delay_time, 0, ap_ht2040_timeout, hapd,
+				NULL);
+	}
+
+#endif
 	ap_free_sta(hapd, sta);
 }
 

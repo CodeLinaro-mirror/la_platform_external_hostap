@@ -48,6 +48,7 @@ u16 hostapd_own_capab_info(struct hostapd_data *hapd, struct sta_info *sta,
 u8 *hostapd_eid_obss_scan_params(struct hostapd_data *hapd, u8 *eid);
 void hostapd_2040_coex_action(struct hostapd_data *hapd,
 		const struct ieee80211_mgmt *mgmt, size_t len);
+void ap_ht2040_timeout(void *eloop_data, void *user_data);
 #endif
 u8 * hostapd_eid_ext_capab(struct hostapd_data *hapd, u8 *eid);
 u8 * hostapd_eid_supp_rates(struct hostapd_data *hapd, u8 *eid);

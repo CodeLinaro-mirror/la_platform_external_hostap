@@ -282,6 +282,7 @@ static int is_40_allowed(struct hostapd_iface *iface, int channel)
 	int pri_freq, sec_freq;
 	int affected_start, affected_end;
 	int pri = 2407 + 5 * channel;
+	struct hostapd_data *hapd = iface->bss[0];
 
 	pri_freq = hostapd_hw_get_freq(iface->bss[0], iface->conf->channel);
 
@@ -305,11 +306,25 @@ static int is_40_allowed(struct hostapd_iface *iface, int channel)
 	return 0;
 }
 
+void ap_ht2040_timeout(void *eloop_data, void *user_data)
+{
+	struct hostapd_data *hapd = eloop_data;
+
+	wpa_printf(MSG_INFO, "Switching to 40MHz operation");
+
+	hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1, NULL,
+			HT_OPMODE_SWITCH_TO_40);
+	hapd->ht_40 = TRUE;
+	hapd->iconf->secondary_channel = hapd->secondary_ch;
+
+}
 void hostapd_2040_coex_action(struct hostapd_data *hapd,
 		const struct ieee80211_mgmt *mgmt, size_t len)
 {
 	int i;
 	const u8 *data = (const u8 *)&mgmt->u.action.u.public_action.action;
+	unsigned int delay_time = OVERLAPPING_BSS_TRANS_DELAY_FACTOR *
+		hapd->iconf->obss_scan_interval;
 
 	if (!hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX)
 		return;
@@ -378,6 +393,14 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 						"operation");
 				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
 					NULL, HT_OPMODE_SWITCH_TO_20);
+				hapd->secondary_ch =
+					hapd->iconf->secondary_channel;
+			}
+			if (!hapd->intolerant_client) {
+				eloop_cancel_timeout(ap_ht2040_timeout, hapd,
+						NULL);
+				eloop_register_timeout(delay_time, 0,
+						ap_ht2040_timeout, hapd, NULL);
 			}
 			hapd->ht_40 = FALSE;
 		}

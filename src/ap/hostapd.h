@@ -192,6 +192,10 @@ struct hostapd_data {
 	Boolean ht_40; /* It will be true when the BSS is in HT 40 mode else
 			  false, used to send command to driver to switch to HT
 			  20 mode */
+	int secondary_ch; /*It will be latched with the actual secondary channel
+			    information and will be used while juggling between
+			    HT20 and HT40 modes */
+	unsigned int intolerant_client; /* Bitmap of HT40 intollerent client */
 #endif
 };
 
