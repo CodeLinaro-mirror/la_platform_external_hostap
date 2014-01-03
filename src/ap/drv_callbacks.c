@@ -774,6 +774,13 @@ static int hostapd_iface_disable(struct hostapd_iface *hapd_iface)
 
 	hostapd_cleanup_iface_partial(hapd_iface);
 
+	if (hapd_iface->conf->auto_chan_select >= HOSTAPD_AP_ACS_NORMAL &&
+		hapd_iface->conf->auto_chan_select < NUM_HOSTAPD_AP_ACS_TYPES) {
+		struct hostapd_data *hapd = hapd_iface->bss[0];
+		hapd->iconf->channel = 0;
+		hapd_iface->freq = 0;
+	}
+
 	return 0;
 
 }
