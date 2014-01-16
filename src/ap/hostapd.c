@@ -913,6 +913,7 @@ static int setup_interface(struct hostapd_iface *iface)
 		}
 	}
 	sleep(1);
+	hostapd_set_acl(hapd);
 	if (hostapd_get_hw_features(iface)) {
 		/* Not all drivers support this yet, so continue without hw
 		 * feature data. */
@@ -933,7 +934,6 @@ static int setup_interface(struct hostapd_iface *iface)
 		}
 	}
 
-	hostapd_set_acl(hapd);
 	return hostapd_setup_interface_complete(iface, 0);
 }
 
