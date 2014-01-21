@@ -514,6 +514,7 @@ struct hostapd_config {
 	u32 acs_chan_mask;
 #ifdef CONFIG_HT2040_COEX
 	u16 obss_scan_interval;
+	u8 ht2040_coex_disable;
 #endif
 };
 

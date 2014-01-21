@@ -1312,6 +1312,8 @@ static void handle_action(struct hostapd_data *hapd,
 		if (hapd->iface->drv_flags & WPA_DRIVER_FLAGS_HT_2040_COEX) {
 			if (mgmt->u.action.u.public_action.action ==
 					WLAN_PA_20_40_BSS_COEX) {
+				if (hapd->iface->conf->ht2040_coex_disable)
+					return;
 				wpa_printf(MSG_DEBUG, "2040 coex mgmt frame"
 					       " received from STA " MACSTR,
 					       MAC2STR(mgmt->sa));

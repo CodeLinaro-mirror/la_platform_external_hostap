@@ -2519,6 +2519,16 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 						"interval = %d sec",
 						conf->obss_scan_interval);
 			}
+		} else if (os_strcmp(buf, "ht2040_coex_disable") == 0) {
+			int val = atoi(pos);
+			conf->ht2040_coex_disable = (u8)val;
+
+			if (conf->ht2040_coex_disable > 1) {
+				wpa_printf(MSG_INFO, "ht2040_coex_disable: "
+						"invalid value :%d ",
+						conf->ht2040_coex_disable);
+				errors++;
+			}
 #endif
 		} else if (os_strcmp(buf, "auto_chan_select") == 0) {
 			int val = atoi(pos);
