@@ -1276,6 +1276,11 @@ static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 			   "requires CCMP/GCMP to be enabled, disabling HT "
 			   "capabilities");
 	}
+
+	if (!conf->ieee80211n || bss->disable_11n) {
+		conf->ieee80211n = 0;
+		conf->ht_capab = 0;
+	}
 #endif /* CONFIG_IEEE80211N */
 
 #ifdef CONFIG_WPS2
