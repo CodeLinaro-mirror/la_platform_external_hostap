@@ -759,14 +759,10 @@ static int hostapd_iface_enable(struct hostapd_iface *hapd_iface)
 static int hostapd_iface_disable(struct hostapd_iface *hapd_iface)
 {
 	size_t j;
-	struct hostapd_bss_config *bss;
 	const struct wpa_driver_ops *driver;
-	void *drv_priv;
 
 	if (hapd_iface == NULL)
 		return -1;
-
-	bss = hapd_iface->bss[0]->conf;
 
 	for (j = 0; j < hapd_iface->num_bss; j++) {
 		struct hostapd_data *hapd = hapd_iface->bss[j];
@@ -777,10 +773,6 @@ static int hostapd_iface_disable(struct hostapd_iface *hapd_iface)
 	}
 
 	hostapd_cleanup_iface_partial(hapd_iface);
-
-	bss->wpa = 0;
-	bss->wpa_key_mgmt = -1;
-	bss->wpa_pairwise = -1;
 
 	return 0;
 
