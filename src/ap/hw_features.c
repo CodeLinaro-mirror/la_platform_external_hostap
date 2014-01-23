@@ -556,6 +556,9 @@ static int ieee80211n_check_40mhz(struct hostapd_iface *iface)
 	int ret = 0;
 	int i = 0;
 
+	if (iface->conf->ht2040_coex_disable)
+		return 0;
+
 	if (!iface->conf->secondary_channel)
 		return 0; /* HT40 not used */
 
