@@ -291,6 +291,12 @@ enum hostapd_acs_type {
 	NUM_HOSTAPD_AP_ACS_TYPES
 };
 
+struct hostapd_ht_2040_param {
+	u8 ht_2040_mode;
+	u8 sec_choff;
+	u32 freq;
+};
+
 /**
  * enum wpa_ctrl_req_type - Control interface request types
  */

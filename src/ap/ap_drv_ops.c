@@ -705,10 +705,10 @@ int hostapd_drv_send_action(struct hostapd_data *hapd, unsigned int freq,
 
 int hostapd_drv_set_bss(struct hostapd_data *hapd, int cts, int preamble,
 		int slot, int ht_opmode, int ap_isolate, int *basic_rates,
-		int ht_2040_mode)
+		struct hostapd_ht_2040_param *ht_2040_data)
 {
 	if (hapd->driver == NULL || hapd->driver->set_bss == NULL)
 		return 0;
 	return hapd->driver->set_bss(hapd->drv_priv, cts, preamble, slot,
-			ht_opmode, ap_isolate, basic_rates, ht_2040_mode);
+			ht_opmode, ap_isolate, basic_rates, ht_2040_data);
 }

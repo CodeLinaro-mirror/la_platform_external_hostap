@@ -312,8 +312,11 @@ void ap_ht2040_timeout(void *eloop_data, void *user_data)
 
 	wpa_printf(MSG_INFO, "Switching to 40MHz operation");
 
+	struct hostapd_ht_2040_param ht_2040_data;
+	os_memset(&ht_2040_data, 0, sizeof(struct hostapd_ht_2040_param));
+	ht_2040_data.ht_2040_mode = HT_OPMODE_SWITCH_TO_40;
 	hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1, NULL,
-			HT_OPMODE_SWITCH_TO_40);
+			&ht_2040_data);
 	hapd->ht_40 = TRUE;
 	hapd->iconf->secondary_channel = hapd->secondary_ch;
 
@@ -391,8 +394,11 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 						HOSTAPD_LEVEL_INFO,
 						"Switching to 20MHz "
 						"operation");
+				struct hostapd_ht_2040_param ht_2040_data;
+				os_memset(&ht_2040_data, 0, sizeof(struct hostapd_ht_2040_param));
+				ht_2040_data.ht_2040_mode = HT_OPMODE_SWITCH_TO_20;
 				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
-					NULL, HT_OPMODE_SWITCH_TO_20);
+					NULL, &ht_2040_data);
 				hapd->secondary_ch =
 					hapd->iconf->secondary_channel;
 			}

@@ -2705,7 +2705,8 @@ struct wpa_driver_ops {
 	 */
 	int (*set_bss)(void *priv, int cts, int preamble,
 			int slot, int ht_opmode, int ap_isolate,
-			int *basic_rates, int ht_2040_mode);
+			int *basic_rates,
+			struct hostapd_ht_2040_param *ht_2040_data);
 };
 
 
