@@ -5581,6 +5581,11 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		ht_capabilities.ht_capabilities_info = params->ht_capab;
 		NLA_PUT(msg, NL80211_ATTR_HT_CAPABILITY,
 		sizeof(struct ieee80211_ht_capabilities), &ht_capabilities);
+
+		if (params->ht40_sec_choff) {
+			NLA_PUT_U8(msg, NL80211_ATTR_HT40_SEC_CHOFF,
+					params->ht40_sec_choff);
+		}
 	}
 
 	switch (params->ap_capab_wmode) {
