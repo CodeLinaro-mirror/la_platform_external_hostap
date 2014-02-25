@@ -715,6 +715,18 @@ void ieee802_11_set_beacon(struct hostapd_data *hapd)
 		params.ht_opmode = -1;
 	else
 		params.ht_opmode = hapd->iface->ht_op_mode;
+
+#ifdef CONFIG_IEEE80211N
+	int sec_chan = hapd->iconf->secondary_channel ?
+		hapd->iconf->secondary_channel : hapd->secondary_ch ?
+		hapd->secondary_ch : 0;
+
+	if (sec_chan == 1) /* if sec_chan 1 means, HT40+ */
+		params.ht40_sec_choff = HOSTAPD_HT40_SEC_CH_ABOVE;
+	if (sec_chan == -1) /* if sec_chan -1 means, HT40- */
+		params.ht40_sec_choff = HOSTAPD_HT40_SEC_CH_BELOW;
+#endif /* CONFIG_IEEE80211N */
+
 #endif /* NEED_AP_MLME */
 	params.interworking = hapd->conf->interworking;
 	if (hapd->conf->interworking &&

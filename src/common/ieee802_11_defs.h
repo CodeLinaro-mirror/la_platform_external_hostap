@@ -264,6 +264,8 @@
 #endif
 #define HT_OPMODE_SWITCH_TO_20 1
 #define HT_OPMODE_SWITCH_TO_40 2
+#define HOSTAPD_HT40_SEC_CH_ABOVE 0x04
+#define HOSTAPD_HT40_SEC_CH_BELOW 0x08
 /* Action frame categories (IEEE 802.11-2007, 7.3.1.11, Table 7-24) */
 #define WLAN_ACTION_SPECTRUM_MGMT 0
 #define WLAN_ACTION_QOS 1
