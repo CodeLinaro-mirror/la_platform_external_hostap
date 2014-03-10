@@ -89,6 +89,7 @@ static const char *commands_help =
 "   level <debug level>  change debug level\n"
 "   license              show full hostapd_cli license\n"
 "   vendorie <set/clr> [ie] set or clear vendor ie\n"
+"   update_acl <accept/deny>  <acl file name>     update acl either to accept/deny from the given file\n"
 "   quit                 exit hostapd_cli\n";
 
 static struct wpa_ctrl *ctrl_conn;
@@ -828,6 +829,28 @@ static int hostapd_cli_cmd_get(struct wpa_ctrl *ctrl, int argc, char *argv[])
 	return wpa_ctrl_command(ctrl, cmd);
 }
 
+static int hostapd_cli_cmd_update_acl(struct wpa_ctrl *ctrl, int argc,
+		char *argv[])
+{
+	char cmd[256];
+	int res;
+
+	if (argc != 2) {
+		printf("Too few arguments: hostapd_cli -iifname update_acl"
+		" <accept/deny> <acl file name>\n");
+		return -1;
+	}
+	res = os_snprintf(cmd, sizeof(cmd), "UPDATE_ACL %s %s", argv[0],
+			argv[1]);
+	if (res < 0 || (size_t) res >= sizeof(cmd) - 1) {
+		printf("Too long UPDATE_ACL command.\n");
+		return -1;
+	}
+
+	return wpa_ctrl_command(ctrl, cmd);
+}
+
+
 static int hostapd_cli_cmd_setvendorie(struct wpa_ctrl *ctrl, int argc, char *argv[])
 {
     char cmd[256];
@@ -895,6 +918,7 @@ static struct hostapd_cli_cmd hostapd_cli_commands[] = {
 	{ "set", hostapd_cli_cmd_set },
 	{ "get", hostapd_cli_cmd_get },
     { "vendorie", hostapd_cli_cmd_setvendorie },
+	{ "update_acl", hostapd_cli_cmd_update_acl },
 	{ NULL, NULL }
 };
 

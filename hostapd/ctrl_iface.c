@@ -831,6 +831,41 @@ static int hostapd_ctrl_iface_enable(struct hostapd_iface *iface)
 	return 0;
 }
 
+static int hostapd_ctrl_iface_update_acl(struct hostapd_data *hapd,
+		const char *params)
+{
+	if (os_strncmp(params, "accept ", 7) == 0) {
+		hapd->conf->macaddr_acl = ACCEPT_UNLESS_DENIED;
+		params += 7;
+		os_memset(&hapd->conf->accept_mac, 0,
+				sizeof(hapd->conf->accept_mac));
+		hapd->conf->num_accept_mac = 0;
+		if (hostapd_config_read_maclist(params, &hapd->conf->accept_mac,
+			&hapd->conf->num_accept_mac)) {
+			wpa_printf(MSG_ERROR,
+			   "read-acl(accept) %s failed", params);
+			return -1;
+		}
+		hapd->conf->num_deny_mac = 0;
+	} else if (os_strncmp(params, "deny ", 5) == 0) {
+		hapd->conf->macaddr_acl = DENY_UNLESS_ACCEPTED;
+		params += 5;
+		os_memset(&hapd->conf->deny_mac, 0,
+				sizeof(hapd->conf->deny_mac));
+		hapd->conf->num_deny_mac = 0;
+		if (hostapd_config_read_maclist(params, &hapd->conf->deny_mac,
+			&hapd->conf->num_deny_mac)) {
+			wpa_printf(MSG_ERROR,
+			   "read-acl(deny) %s failed", params);
+			return -1;
+		}
+		hapd->conf->num_accept_mac = 0;
+	} else {
+		return -1;
+	}
+	hostapd_set_acl(hapd);
+	return 0;
+}
 
 static int hostapd_ctrl_iface_reload(struct hostapd_iface *iface)
 {
@@ -942,6 +977,9 @@ static void hostapd_ctrl_iface_receive(int sock, void *eloop_ctx,
 			reply_len = -1;
 	} else if (os_strncmp(buf, "NEW_STA ", 8) == 0) {
 		if (hostapd_ctrl_iface_new_sta(hapd, buf + 8))
+			reply_len = -1;
+	} else if (os_strncmp(buf, "UPDATE_ACL ", 11) == 0) {
+		if (hostapd_ctrl_iface_update_acl(hapd, buf + 11))
 			reply_len = -1;
 	} else if (os_strncmp(buf, "DEAUTHENTICATE ", 15) == 0) {
 		if (hostapd_ctrl_iface_deauthenticate(hapd, buf + 15))

@@ -11,6 +11,7 @@
 
 #include "common/defs.h"
 
+#include "ap/ap_config.h"
 struct wpa_driver_ops;
 struct wpa_ctrl_dst;
 struct radius_server_data;
@@ -306,5 +307,9 @@ int hostapd_probe_req_rx(struct hostapd_data *hapd, const u8 *sa, const u8 *da,
 			 int ssi_signal);
 void hostapd_event_ch_switch(struct hostapd_data *hapd, int freq, int ht,
 			     int offset);
+int hostapd_config_read_maclist(const char *fname,
+				       struct mac_acl_entry **acl, int *num);
+
+void hostapd_set_acl(struct hostapd_data *hapd);
 
 #endif /* HOSTAPD_H */
