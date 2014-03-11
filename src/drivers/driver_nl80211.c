@@ -29,6 +29,7 @@
 #include "eloop.h"
 #include "utils/list.h"
 #include "common/ieee802_11_defs.h"
+#include "common/defs.h"
 #include "common/ieee802_11_common.h"
 #include "l2_packet/l2_packet.h"
 #include "netlink.h"
@@ -5325,7 +5326,8 @@ static int wpa_driver_nl80211_send_mlme(void *priv, const u8 *data,
 
 static int nl80211_set_bss(struct i802_bss *bss, int cts, int preamble,
 			   int slot, int ht_opmode, int ap_isolate,
-			   int *basic_rates, int ht_2040_mode)
+			   int *basic_rates,
+			   struct hostapd_ht_2040_param *ht_2040_data)
 {
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 	struct nl_msg *msg;
@@ -5347,8 +5349,15 @@ static int nl80211_set_bss(struct i802_bss *bss, int cts, int preamble,
 	if (ap_isolate >= 0)
 		NLA_PUT_U8(msg, NL80211_ATTR_AP_ISOLATE, ap_isolate);
 #ifdef CONFIG_HT2040_COEX
-	if (ht_2040_mode > 0)
-		NLA_PUT_U8(msg, NL80211_ATTR_HT_2040_MODE, ht_2040_mode);
+	if (ht_2040_data) {
+		if (ht_2040_data->ht_2040_mode)
+			NLA_PUT_U8(msg, NL80211_ATTR_HT_2040_MODE, ht_2040_data->ht_2040_mode);
+		if (ht_2040_data->freq)
+			NLA_PUT_U32(msg, NL80211_ATTR_WIPHY_FREQ, ht_2040_data->freq);
+		if (ht_2040_data->sec_choff)
+			NLA_PUT_U8(msg, NL80211_ATTR_HT40_SEC_CHOFF,
+					ht_2040_data->sec_choff);
+	}
 #endif
 
 	if (basic_rates) {
@@ -5641,7 +5650,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		bss->beacon_set = 1;
 		nl80211_set_bss(bss, params->cts_protect, params->preamble,
 				params->short_slot_time, params->ht_opmode,
-				params->isolate, params->basic_rates, 0);
+				params->isolate, params->basic_rates, NULL);
 	}
 	return ret;
  nla_put_failure:

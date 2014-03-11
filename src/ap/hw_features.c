@@ -351,7 +351,10 @@ static int ieee80211n_check_40mhz_5g(struct hostapd_iface *iface,
 		}
 	}
 
-	return 1;
+	if (pri_chan != iface->conf->channel)
+		return hostapd_hw_get_freq(iface->bss[0], iface->conf->channel);
+
+	return 0;
 }
 
 
@@ -454,7 +457,7 @@ static int ieee80211n_check_40mhz_2g4(struct hostapd_iface *iface,
 static void ieee80211n_check_scan(struct hostapd_iface *iface)
 {
 	struct wpa_scan_results *scan_res;
-	int oper40;
+	int oper40, freq = 0;
 	int res;
 #ifdef CONFIG_HT2040_COEX
 	struct hostapd_data *hapd = iface->bss[0];
@@ -474,7 +477,7 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 	}
 
 	if (iface->current_mode->mode == HOSTAPD_MODE_IEEE80211A)
-		oper40 = ieee80211n_check_40mhz_5g(iface, scan_res);
+		freq = ieee80211n_check_40mhz_5g(iface, scan_res);
 	else
 		oper40 = ieee80211n_check_40mhz_2g4(iface, scan_res);
 	wpa_scan_results_free(scan_res);
@@ -498,6 +501,19 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 		iface->conf->secondary_channel = 0;
 		iface->conf->ht_capab &= ~HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET;
 #endif
+	} else if (freq && (iface->conf->auto_chan_select >=
+			HOSTAPD_AP_ACS_NORMAL && iface->conf->auto_chan_select <
+			NUM_HOSTAPD_AP_ACS_TYPES)) {
+		struct hostapd_ht_2040_param ht_2040_data;
+		os_memset(&ht_2040_data, 0, sizeof(struct hostapd_ht_2040_param));
+
+		ht_2040_data.freq = freq;
+		if (iface->conf->secondary_channel == 1)
+			ht_2040_data.sec_choff = HOSTAPD_HT40_SEC_CH_ABOVE;
+		else if (iface->conf->secondary_channel == -1)
+			ht_2040_data.sec_choff = HOSTAPD_HT40_SEC_CH_BELOW;
+		hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1, NULL,
+				&ht_2040_data);
 	}
 
 	res = ieee80211n_allowed_ht40_channel_pair(iface);
@@ -513,8 +529,11 @@ static void ieee80211n_check_scan(struct hostapd_iface *iface)
 		iface->conf->auto_chan_select < NUM_HOSTAPD_AP_ACS_TYPES)){
 			if (!oper40){
 				wpa_printf(MSG_INFO, "Fallback to 20 MHz");
+				struct hostapd_ht_2040_param ht_2040_data;
+				os_memset(&ht_2040_data, 0, sizeof(struct hostapd_ht_2040_param));
+				ht_2040_data.ht_2040_mode = HT_OPMODE_SWITCH_TO_20;
 				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
-						NULL, HT_OPMODE_SWITCH_TO_20);
+						NULL, &ht_2040_data);
 			}
 	} else {
 #endif
@@ -600,8 +619,11 @@ static int ieee80211n_check_40mhz(struct hostapd_iface *iface)
 			/* In ACS case set_up interface is already done so only
 			 * set_bss to driver to fall to HT20 mode is enough
 			 * */
+			struct hostapd_ht_2040_param ht_2040_data;
+			os_memset(&ht_2040_data, 0, sizeof(struct hostapd_ht_2040_param));
+			ht_2040_data.ht_2040_mode = HT_OPMODE_SWITCH_TO_20;
 			hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1, NULL,
-					HT_OPMODE_SWITCH_TO_20);
+					&ht_2040_data);
 		}
 		/* Here if we return 0 caller will take care of bringing in
 		 * HT20 mode.

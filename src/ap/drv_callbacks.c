@@ -300,8 +300,12 @@ skip_wpa_check:
 
 			if (le_to_host16(ht_cap->ht_capabilities_info) &
 					HT_CAP_INFO_40MHZ_INTOLERANT) {
+				struct hostapd_ht_2040_param ht_2040_data;
+				os_memset(&ht_2040_data, 0, sizeof(struct hostapd_ht_2040_param));
+				ht_2040_data.ht_2040_mode =
+					HT_OPMODE_SWITCH_TO_20;
 				hostapd_drv_set_bss(hapd, -1, -1, -1, -1, -1,
-						NULL, HT_OPMODE_SWITCH_TO_20);
+						NULL, &ht_2040_data);
 				wpa_printf(MSG_INFO, "Forty MHz Intolerant"
 						" is set by STA " MACSTR
 						" in ASSOC REQ", MAC2STR(addr));
@@ -415,10 +419,10 @@ void hostapd_event_ch_switch(struct hostapd_data *hapd, int freq, int ht,
 	hapd->iconf->ieee80211n = ht;
 	hapd->iconf->secondary_channel = offset;
 
-	if((ht) && (hapd->iface->conf->auto_chan_select >= 
+	if((ht) && (hapd->iface->conf->auto_chan_select >=
 			HOSTAPD_AP_ACS_NORMAL && 
 			hapd->iface->conf->auto_chan_select < 
-			NUM_HOSTAPD_AP_ACS_TYPES)){
+			NUM_HOSTAPD_AP_ACS_TYPES)) {
 		hostapd_check_ht_capab(hapd->iface);
 		wpa_printf(MSG_DEBUG, "Channel : %d", channel);
 		wpa_printf(MSG_DEBUG, "offset : %d", offset);

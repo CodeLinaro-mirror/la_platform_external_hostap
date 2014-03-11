@@ -95,7 +95,7 @@ int hostapd_drv_send_action(struct hostapd_data *hapd, unsigned int freq,
 			    size_t len);
 int hostapd_drv_set_bss(struct hostapd_data *hapd, int cts, int preamble,
 		int slot, int ht_opmode, int ap_isolate, int *basic_rates,
-		int ht_2040_mode);
+		struct hostapd_ht_2040_param *ht_2040_data);
 int hostapd_add_sta_node(struct hostapd_data *hapd, const u8 *addr,
 			 u16 auth_alg);
 int hostapd_sta_auth(struct hostapd_data *hapd, const u8 *addr,

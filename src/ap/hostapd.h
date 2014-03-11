@@ -62,7 +62,6 @@ struct hostapd_frame_info {
 	int ssi_signal; /* dBm */
 };
 
-
 /**
  * struct hostapd_data - hostapd per-BSS data structure
  */
