@@ -855,17 +855,17 @@ static int hostapd_set_acl_list(struct hostapd_data *hapd,
        return err;
 }
 
-static void hostapd_set_acl(struct hostapd_data *hapd)
+void hostapd_set_acl(struct hostapd_data *hapd)
 {
        struct hostapd_config *conf = hapd->iconf;
        int err;
        u8 accept_acl;
 
-       if (!(conf->bss->num_accept_mac || conf->bss->num_deny_mac))
-               return;
+       if (hapd->conf->macaddr_acl <= DISABLE_MAC_ACL)
+	       return;
 
-       if (conf->bss->num_accept_mac) {
-               accept_acl = 1;
+       if (hapd->conf->macaddr_acl == ACCEPT_UNLESS_DENIED) {
+	       accept_acl = 1;
                err = hostapd_set_acl_list(hapd, conf->bss->accept_mac,
                                           conf->bss->num_accept_mac,
                                           accept_acl);
@@ -875,14 +875,14 @@ static void hostapd_set_acl(struct hostapd_data *hapd)
                }
        }
 
-       if (conf->bss->num_deny_mac) {
-               accept_acl = 0;
-              err = hostapd_set_acl_list(hapd, conf->bss->deny_mac,
-                                          conf->bss->num_deny_mac, accept_acl);
-               if (err) {
-                       wpa_printf(MSG_DEBUG, "Failed to set deny acl");
-                       return;
-               }
+       if (hapd->conf->macaddr_acl == DENY_UNLESS_ACCEPTED) {
+	       accept_acl = 0;
+	       err = hostapd_set_acl_list(hapd, conf->bss->deny_mac,
+			       conf->bss->num_deny_mac, accept_acl);
+	       if (err) {
+		       wpa_printf(MSG_DEBUG, "Failed to set deny acl");
+		       return;
+	       }
        }
 }
 

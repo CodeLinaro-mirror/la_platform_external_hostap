@@ -16,7 +16,7 @@
 #include "wps/wps.h"
 
 #define MAX_VLAN_ID 4094
-
+#define MAX_ACL_MAC_ADDRS      10
 typedef u8 macaddr[ETH_ALEN];
 
 struct mac_acl_entry {
