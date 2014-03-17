@@ -157,6 +157,16 @@ int hostapd_config_read_maclist(const char *fname,
 			fclose(f);
 			return -1;
 		}
+		/*
+		 * Ignore entire list if multicast address present
+		 */
+		if (addr[0] & 0x01) {
+			wpa_printf(MSG_INFO, "Multicast address %s present "
+					"in conf file, Entire list will be "
+					"ignored", buf);
+			fclose(f);
+			return -1;
+		}
 
 		vlan_id = 0;
 		pos = buf;
