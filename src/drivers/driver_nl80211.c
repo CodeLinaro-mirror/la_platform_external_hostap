@@ -5380,6 +5380,53 @@ static int nl80211_set_bss(struct i802_bss *bss, int cts, int preamble,
 	return -ENOBUFS;
 }
 
+static int nl80211_set_ap_wps_ie(void *priv, const struct wpabuf *beacon,
+				const struct wpabuf *proberesp,
+				const struct wpabuf *assocresp)
+{
+	struct i802_bss *bss = priv;
+	struct wpa_driver_nl80211_data *drv = bss->drv;
+	u8 cmd = NL80211_CMD_SET_BEACON;
+	struct nl_msg *msg;
+	int ret;
+	int ifindex = if_nametoindex(bss->ifname);
+
+	msg = nlmsg_alloc();
+	if (!msg)
+		return -ENOMEM;
+
+	nl80211_cmd(drv, msg, 0, cmd);
+
+	NLA_PUT_U32(msg, NL80211_ATTR_IFINDEX, ifindex);
+
+	if (beacon) {
+		NLA_PUT(msg, NL80211_ATTR_BEACON_TAIL, wpabuf_len(beacon),
+				wpabuf_head(beacon));
+		NLA_PUT(msg, NL80211_ATTR_IE, wpabuf_len(beacon),
+				wpabuf_head(beacon));
+	}
+
+	if (proberesp) {
+		NLA_PUT(msg, NL80211_ATTR_IE_PROBE_RESP, wpabuf_len(proberesp),
+				wpabuf_head(proberesp));
+	}
+
+	if (assocresp) {
+		NLA_PUT(msg, NL80211_ATTR_IE_ASSOC_RESP, wpabuf_len(assocresp),
+				wpabuf_head(assocresp));
+	}
+
+	ret = send_and_recv_msgs(drv, msg, NULL, NULL);
+	if (ret) {
+		wpa_printf(MSG_DEBUG, "nl80211:	set_ap_wps_ie failed: %d (%s)",
+				ret, strerror(-ret));
+	}
+	return ret;
+nla_put_failure:
+	nlmsg_free(msg);
+	return -ENOBUFS;
+}
+
 static int wpa_driver_nl80211_set_acl(void *priv,
                                      struct hostapd_acl_params *params)
 {
@@ -9333,4 +9380,5 @@ const struct wpa_driver_ops wpa_driver_nl80211_ops = {
 	.tdls_oper = nl80211_tdls_oper,
 #endif /* CONFIG_TDLS */
 	.set_bss = nl80211_set_bss,
+	.set_ap_wps_ie = nl80211_set_ap_wps_ie,
 };
