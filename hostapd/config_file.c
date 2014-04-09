@@ -1300,6 +1300,13 @@ static int hostapd_config_check_bss(struct hostapd_bss_config *bss,
 		conf->ieee80211n = 0;
 		conf->ht_capab = 0;
 	}
+
+	if ((conf->ht_capab & HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET) &&
+			(conf->hw_mode == HOSTAPD_MODE_IEEE80211G) &&
+			!conf->obss_scan_interval) {
+		conf->obss_scan_interval =
+			OVERLAPPING_BSS_TRIGGER_SCAN_INTERVAL;
+	}
 #endif /* CONFIG_IEEE80211N */
 
 #ifdef CONFIG_WPS2
