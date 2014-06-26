@@ -2707,6 +2707,21 @@ struct wpa_driver_ops {
 			int slot, int ht_opmode, int ap_isolate,
 			int *basic_rates,
 			struct hostapd_ht_2040_param *ht_2040_data);
+
+	/*
+	 * Setting vendor ie/app ie to driver
+	 * @priv: Private driver interface data
+	 * @beacon: Vendor IE(s) for Beacon frames or NULL to remove extra IE(s)
+	 * @proberesp: Vendor IE(s) for Probe Response frames or NULL
+	 * 	       to remove extra IE(s)
+	 * @assocresp: Vendor IE(s) for (Re)Association Response frames or NULL
+	 *             to remove extra IE(s)
+	 *
+	 * Returns: 0 on success, -1 on failure
+	 */
+	int (*set_app_ie)(void *priv, const struct wpabuf *beacon,
+			     const struct wpabuf *proberesp,
+			     const struct wpabuf *assocresp);
 };
 
 

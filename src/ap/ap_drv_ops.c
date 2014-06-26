@@ -240,6 +240,26 @@ void hostapd_free_ap_extra_ies(struct hostapd_data *hapd,
 	wpabuf_free(assocresp);
 }
 
+int hostapd_set_app_ie(struct hostapd_data *hapd)
+{
+	struct wpabuf *beacon, *proberesp, *assocresp;
+	int ret;
+
+	if (hapd->driver == NULL || hapd->driver->set_app_ie == NULL)
+		return 0;
+
+	if (hostapd_build_ap_extra_ies(hapd, &beacon, &proberesp, &assocresp) <
+	    0)
+		return -1;
+
+	ret = hapd->driver->set_app_ie(hapd->drv_priv, beacon, proberesp,
+					  assocresp);
+
+	hostapd_free_ap_extra_ies(hapd, beacon, proberesp, assocresp);
+
+	return ret;
+}
+
 
 int hostapd_set_ap_wps_ie(struct hostapd_data *hapd)
 {

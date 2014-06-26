@@ -814,7 +814,7 @@ static int hostapd_ctrl_iface_set_vendorie(struct hostapd_data *hapd, char *cmd)
         return -1;
     }
 
-    hostapd_set_ap_wps_ie(hapd);
+    hostapd_set_app_ie(hapd);
 
 exit:
     if(ie_bin)

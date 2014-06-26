@@ -5380,7 +5380,7 @@ static int nl80211_set_bss(struct i802_bss *bss, int cts, int preamble,
 	return -ENOBUFS;
 }
 
-static int nl80211_set_ap_wps_ie(void *priv, const struct wpabuf *beacon,
+static int nl80211_set_app_ie(void *priv, const struct wpabuf *beacon,
 				const struct wpabuf *proberesp,
 				const struct wpabuf *assocresp)
 {
@@ -9380,5 +9380,5 @@ const struct wpa_driver_ops wpa_driver_nl80211_ops = {
 	.tdls_oper = nl80211_tdls_oper,
 #endif /* CONFIG_TDLS */
 	.set_bss = nl80211_set_bss,
-	.set_ap_wps_ie = nl80211_set_ap_wps_ie,
+	.set_app_ie = nl80211_set_app_ie,
 };
