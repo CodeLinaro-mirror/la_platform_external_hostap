@@ -319,4 +319,4 @@ CONFIG_IEEE80211AC=y
 # For more details refer to:
 # http://wireless.kernel.org/en/users/Documentation/acs
 #
-#CONFIG_ACS=y
+CONFIG_ACS=y

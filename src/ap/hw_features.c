@@ -848,10 +848,10 @@ static enum hostapd_chan_status
 hostapd_check_chans(struct hostapd_iface *iface)
 {
 	/* Allow chan 0 for host driver ACS in 2.4G mode */
-	if (iface->conf->channel == 0 &&
+	/*if (iface->conf->channel == 0 &&
 	    iface->conf->hw_mode != HOSTAPD_MODE_IEEE80211A) {
 		return HOSTAPD_CHAN_VALID;
-	}
+	}*/
 
 	if (iface->conf->channel) {
 		if (hostapd_is_usable_chans(iface))
