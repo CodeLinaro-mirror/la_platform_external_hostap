@@ -1,0 +1,74 @@
+#!/bin/sh
+
+# Copyright (C) 2006 - 2009 Debian/Ubuntu wpasupplicant Maintainers 
+# <pkg-wpa-devel@lists.alioth.debian.org>
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# On Debian GNU/Linux systems, the text of the GPL license,
+# version 2, can be found in /usr/share/common-licenses/GPL-2.
+
+if [ -n "$IF_WPA_ROAM_MAINT_DEBUG" ]; then
+	set -x
+fi
+
+if [ -z "$1" ] || [ -z "$2" ]; then
+	echo "Usage: $0 IFACE ACTION"
+	exit 1
+fi
+
+# network interface
+WPA_IFACE="$1"
+# [P2P-GROUP-STARTED|P2P-GROUP-REMOVED]
+WPA_ACTION="$2"
+
+if [ -f /etc/wpa_supplicant/functions.sh ]; then
+	. /etc/wpa_supplicant/functions.sh
+else
+	exit 0
+fi
+
+case "$WPA_ACTION" in
+	"P2P-GROUP-STARTED")
+    GIFNAME=$3
+    if [ "$4" = "GO" ]; then
+        start-stop-daemon --stop --exec /sbin/dhclient
+        start-stop-daemon --stop --exec /usr/bin/dnsmasq
+        ifconfig $GIFNAME 192.168.42.1 up
+        sed -i '/^interface=p2p/d' /etc/dnsmasq.conf
+        sed -i '/^dhcp-range=192.168.42.10/d' /etc/dnsmasq.conf
+        echo "interface=$GIFNAME" >> /etc/dnsmasq.conf
+        echo "dhcp-range=192.168.42.10,192.168.42.200,12h" >> /etc/dnsmasq.conf
+        dnsmasq
+    fi
+    if [ "$4" = "client" ]; then
+        start-stop-daemon --stop --exec /sbin/dhclient
+        start-stop-daemon --stop --exec /usr/bin/dnsmasq
+        dhclient $GIFNAME
+    fi
+		;;
+
+	"P2P-GROUP-REMOVED")
+    GIFNAME=$3
+    if [ "$4" = "GO" ]; then
+        start-stop-daemon --stop --exec /usr/bin/dnsmasq
+        ifconfig $GIFNAME 0.0.0.0
+        sed -i '/^interface=p2p/d' /etc/dnsmasq.conf
+        sed -i '/^dhcp-range=192.168.42.10/d' /etc/dnsmasq.conf
+    fi
+    if [ "$4" = "client" ]; then
+        start-stop-daemon --stop --exec /sbin/dhclient
+        ifconfig $GIFNAME 0.0.0.0
+    fi
+		;;
+esac
+
+exit 0
